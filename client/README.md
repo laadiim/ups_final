@@ -19,6 +19,12 @@ make export-linux            # export do build/linux/ (potřebuje exportní šab
 make export-windows          # export do build/windows/
 ```
 
+Hotové exporty pro Linux a Windows vydává GitHub Actions po každém pushi do `main`
+(`../.github/workflows/release.yml`) jako [Releases](https://github.com/laadiim/ups_final/releases);
+.NET ani Godot k jejich spuštění potřeba nejsou. Při přechodu na novou verzi Godotu je třeba
+ve workflow změnit i `GODOT_VERSION` a kontrolní součty. `Agon.sln` musí v repozitáři zůstat:
+bez něj Godot export dokončí, ale vynechá z něj kód v C#.
+
 Volby za `--` (např. `godot --path . -- --host 10.0.0.5 --nick pepa --connect`):
 
 | Volba | Význam |

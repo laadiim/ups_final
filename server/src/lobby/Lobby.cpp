@@ -49,6 +49,9 @@ void Lobby::onLine(net::Connection& conn, std::string_view line, Clock::time_poi
 
     // Rámování (§1): dlouhý řádek nebo netisknutelný znak ukončí spojení hned
     if (line.size() + 1 > protocol::kMaxLine || !protocol::isPrintable(line)) {
+        log::warn(session::describe(conn) + ": BYE PROTOCOL, "
+                  + (line.size() + 1 > protocol::kMaxLine ? "příliš dlouhý řádek"
+                                                          : "netisknutelný znak"));
         conn.bye("PROTOCOL");
         return;
     }
@@ -102,15 +105,18 @@ void Lobby::hello(net::Connection& conn, const Message& m, Clock::time_point now
     if (m.command != "HELLO" || m.fields.size() != 3
         || protocol::parseInt(m.fields[0], 0, INT_MAX, version) != Parse::Ok
         || !protocol::isDataHash(m.fields[1]) || !protocol::isNick(m.fields[2])) {
+        log::warn(session::describe(conn) + ": BYE PROTOCOL, první zpráva není platný HELLO");
         conn.bye("PROTOCOL");
         return;
     }
     if (version != protocol::kVersion) {
+        log::warn(session::describe(conn) + ": FAIL VERSION_MISMATCH, odpojuji");
         conn.send(Line("FAIL VERSION_MISMATCH") << protocol::kVersion);
         conn.close();
         return;
     }
     if (m.fields[1] != settings_.dataHash) {
+        log::warn(session::describe(conn) + ": FAIL DATA_MISMATCH, odpojuji");
         conn.send(Line("FAIL DATA_MISMATCH") << settings_.dataHash);
         conn.close();
         return;
@@ -122,6 +128,7 @@ void Lobby::hello(net::Connection& conn, const Message& m, Clock::time_point now
     // Nový hráč
     if (it == players_.end()) {
         if (static_cast<int>(players_.size()) >= settings_.maxPlayers) {
+            log::warn(session::describe(conn) + ": FAIL SERVER_FULL, odpojuji");
             conn.send("FAIL SERVER_FULL");
             conn.close();
             return;

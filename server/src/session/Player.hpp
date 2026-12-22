@@ -39,4 +39,7 @@ private:
     std::string nick_;
 };
 
+/// Kdo je na druhém konci, do logu: přezdívka, před HELLO adresa
+std::string describe(const net::Connection& conn);
+
 } // namespace agon::session

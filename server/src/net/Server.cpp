@@ -2,6 +2,7 @@
 
 #include "log/Log.hpp"
 #include "protocol/Message.hpp"
+#include "session/Player.hpp"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -135,7 +136,8 @@ void Server::acceptAll(Clock::time_point now) {
         conn->connectedAt = conn->lastRecv = conn->lastSend = now;
         char ip[INET_ADDRSTRLEN] = "?";
         inet_ntop(AF_INET, &addr.sin_addr, ip, sizeof ip);
-        log::debug(std::string("nové spojení z ") + ip);
+        conn->peer = std::string(ip) + ":" + std::to_string(ntohs(addr.sin_port));
+        log::debug("nové spojení z " + conn->peer);
         conns_.push_back(std::move(conn));
     }
 }
@@ -163,7 +165,10 @@ void Server::readFrom(Connection& conn, Clock::time_point now) {
     conn.in.erase(0, start);
 
     // Zbytek bez konce řádku už je delší, než smí být celý řádek (§1)
-    if (!conn.closing && conn.in.size() >= protocol::kMaxLine) conn.bye("PROTOCOL");
+    if (!conn.closing && conn.in.size() >= protocol::kMaxLine) {
+        log::warn(session::describe(conn) + ": BYE PROTOCOL, příliš dlouhý řádek");
+        conn.bye("PROTOCOL");
+    }
 }
 
 void Server::writeTo(Connection& conn, Clock::time_point now) {
@@ -181,9 +186,10 @@ void Server::checkTimers(Clock::time_point now) {
     for (auto& c : conns_) {
         if (c->closing || c->dead) continue;
         if (!c->player && now - c->connectedAt >= kHelloTimeout) {
+            log::warn(session::describe(*c) + ": BYE TIMEOUT, chybí HELLO");
             c->bye("TIMEOUT");
         } else if (now - c->lastRecv >= kSilenceTimeout) {
-            log::info("spojení bez odezvy, odpojuji");
+            log::warn(session::describe(*c) + ": BYE TIMEOUT, bez odezvy");
             c->bye("TIMEOUT");
         } else if (c->player && c->out.empty() && now - c->lastSend >= kPingAfter) {
             c->send("PING");

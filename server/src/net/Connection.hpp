@@ -27,6 +27,7 @@ inline constexpr int kMaxStrikes = 3;
 /// přidají do `out` a smyčka poll() je odešle, až to soket dovolí.
 struct Connection {
     int fd = -1;
+    std::string peer = "?"; // adresa klienta `ip:port`, jen do logu
     std::string in;  // přijaté bajty, které ještě netvoří celý řádek
     std::string out; // zprávy čekající na odeslání
     int strikes = 0;

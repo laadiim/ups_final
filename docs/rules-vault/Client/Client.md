@@ -89,7 +89,7 @@ godot --path client -- --host 10.0.0.5 --nick a --connect
 godot --path client -- --nick a --autoplay --create --screenshots /tmp/shots
 ```
 
-Needs the .NET 8 SDK and the Godot .NET editor matching `Godot.NET.Sdk` in `Agon.csproj`
+Needs the .NET 10 SDK and the Godot .NET editor matching `Godot.NET.Sdk` in `Agon.csproj`
 (4.8 now). `make export-linux` / `make export-windows` need Godot's export templates.
 The log is `agon-client.log` in Godot's user directory
 (`~/.local/share/godot/app_userdata/Agon/`, on Windows `%APPDATA%\Godot\app_userdata\Agon\`).

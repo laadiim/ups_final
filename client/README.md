@@ -8,7 +8,7 @@ obrazovky jsou převzaté, ale pravidla hry klient nepočítá. Vše vyhodnocuje
 
 ## Překlad a spuštění
 
-Potřeba: .NET SDK 8 a Godot 4 .NET (mono) ve verzi, kterou uvádí `Agon.csproj`
+Potřeba: .NET SDK 10 a Godot 4 .NET (mono) ve verzi, kterou uvádí `Agon.csproj`
 (`Godot.NET.Sdk/…`, nyní 4.8).
 
 ```bash

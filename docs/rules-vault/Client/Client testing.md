@@ -62,7 +62,7 @@ dropped connection).
 
 ## Not tested yet
 
-- Windows and the lab PCs (UC-326): the build is the same .NET 8 code, but the export
+- Windows and the lab PCs (UC-326): the build is the same .NET 10 code, but the export
   and the run there are unchecked.
 - Godot export (`make export-linux` / `export-windows`): the export templates are not
   installed here.

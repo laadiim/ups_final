@@ -1,4 +1,4 @@
-# Klient Agon (Godot 4 / C#). Překlad stačí s .NET SDK 8; spuštění a export potřebují
+# Klient Agon (Godot 4 / C#). Překlad stačí s .NET SDK 10; spuštění a export potřebují
 # Godot .NET (mono) ve stejné verzi jako Godot.NET.Sdk v Agon.csproj.
 #
 #   make                  přeloží klienta (dotnet build)

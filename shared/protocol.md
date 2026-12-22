@@ -48,11 +48,11 @@ sequenceDiagram
     participant A as Klient A (hráč 0)
     participant S as Server
     participant B as Klient B (hráč 1)
-    A->>S: HELLO 1 0000000000000000 alice
+    A->>S: HELLO 1 alice
     S-->>A: WELCOME lobby
     A->>S: CREATE
     S-->>A: JOINED 1 0
-    B->>S: HELLO 1 0000000000000000 bob
+    B->>S: HELLO 1 bob
     S-->>B: WELCOME lobby
     B->>S: LIST
     S-->>B: ROOMS 1,1,waiting,alice
@@ -92,7 +92,7 @@ Klient → server:
 
 | Zpráva                         | Kdy (stav, §5.6)          | Odpověď při úspěchu  | Popis |
 |--------------------------------|---------------------------|----------------------|-------|
-| `HELLO <verze> <otisk> <nick>` | první zpráva spojení      | `WELCOME`            | přihlášení, obnovení relace (§4.1) |
+| `HELLO <verze> <nick>`         | první zpráva spojení      | `WELCOME`            | přihlášení, obnovení relace (§4.1) |
 | `PONG`                         | kdykoli po `HELLO`        | –                    | odpověď na `PING` (§4.2) |
 | `LIST`                         | lobby                     | `ROOMS`              | seznam místností (§6) |
 | `CREATE`                       | lobby                     | `JOINED <id> 0`      | založení místnosti (§6) |
@@ -243,7 +243,7 @@ ukončí (`BYE TIMEOUT`). **Cokoli jiného než platný `HELLO` jako první zpr�
 k okamžitému `BYE PROTOCOL`, bez tolerance tří prohřešků.
 
 ```
-K: HELLO <protocol_version:int> <data_hash> <nick>
+K: HELLO <protocol_version:int> <nick>
 S: WELCOME lobby
    nebo
 S: WELCOME game <room_id:int> <seat>
@@ -252,8 +252,6 @@ S: WELCOME game <room_id:int> <seat>
 
 - `protocol_version` – číslo verze z hlavičky tohoto dokumentu. Při neshodě server odpoví
   `FAIL VERSION_MISMATCH <verze_serveru>` a spojení ukončí.
-- `data_hash` – otisk sdílených dat (§13). Při neshodě server odpoví
-  `FAIL DATA_MISMATCH <otisk_serveru>` a spojení ukončí.
 - Je-li dosažen limit hráčů na serveru (§14), server odpoví `FAIL SERVER_FULL` a spojení
   ukončí. Hráč, který obnovuje svou relaci, se do limitu počítá už a odmítnut není.
 - Má-li přezdívka rozehranou hru (§4.4), odpověď je `WELCOME game`, jinak `WELCOME lobby`.
@@ -338,7 +336,7 @@ stateDiagram-v2
     CekaNaHello --> Prihlaseno : platný HELLO / WELCOME
     CekaNaHello --> Zavirani : jiná první zpráva / BYE PROTOCOL
     CekaNaHello --> Zavirani : 5 s bez HELLO / BYE TIMEOUT
-    CekaNaHello --> Zavirani : jiná verze, jiný otisk, plný server / FAIL
+    CekaNaHello --> Zavirani : jiná verze, plný server / FAIL
     Prihlaseno --> Prihlaseno : požadavek / odpověď
     Prihlaseno --> Prihlaseno : 5 s nic neodesláno / PING
     Prihlaseno --> Prihlaseno : neplatná zpráva / ERROR (prohřešek 1 a 2)
@@ -788,7 +786,6 @@ Klient také ověřuje všechny vstupy uživatele (adresu, port, přezdívku) d�
 | Kód                | Kdy                                                        |
 |--------------------|------------------------------------------------------------|
 | `VERSION_MISMATCH` | jiná verze protokolu (poté ukončení)                       |
-| `DATA_MISMATCH`    | jiný otisk sdílených dat (poté ukončení)                   |
 | `SERVER_FULL`      | dosažen limit hráčů (poté ukončení)                        |
 | `ROOM_LIMIT`       | dosažen limit místností                                    |
 | `NO_SUCH_ROOM`     | místnost neexistuje (mohla mezitím zaniknout)              |
@@ -827,18 +824,11 @@ Klient také ověřuje všechny vstupy uživatele (adresu, port, přezdívku) d�
 | `REPLACED` | stejná přezdívka se připojila jiným spojením           |
 | `SHUTDOWN` | server se vypíná                                       |
 
-## 13. Otisk sdílených dat
+## 13. Sdílená data
 
-Klient i server načítají stejné soubory ze `shared/data` a musí se na nich shodovat.
-Otisk je **FNV-1a 64bit** přes surové bajty těchto souborů, v tomto pořadí a bez
-oddělovačů:
-
-```
-heroes.xml, abilities.xml, upgrades.xml, rules.xml
-```
-
-Přenáší se jako 16 malých hexadecimálních číslic. Soubory musí mít v `.gitattributes`
-nastaveno `eol=lf`, jinak by checkout na Windows dal jiný otisk.
+Protokol přenáší hrdiny, schopnosti a vylepšení jen jako identifikátory (§2). Jejich
+jména, texty a hodnoty zná každá strana sama a protokol jejich shodu neověřuje. Změna,
+po které by si klient a server přestali rozumět, proto musí zvýšit verzi protokolu (§4.1).
 
 ## 14. Parametry serveru
 
@@ -900,7 +890,7 @@ Krátkodobý výpadek hráče 1 během tahu hráče 0:
 S: OPPONENT_STATUS 1 offline 60
 K: STEP 43 0,2
 S: FAIL PAUSED
-   … hráč 1 se připojí znovu: HELLO 1 3f9a0c2b7d1e4a58 pepa → WELCOME game 5 1 …
+   … hráč 1 se připojí znovu: HELLO 1 pepa → WELCOME game 5 1 …
 S: OPPONENT_STATUS 1 online
 S: OPTIONS_BEGIN 43
 …

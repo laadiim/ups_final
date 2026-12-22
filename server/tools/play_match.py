@@ -11,7 +11,6 @@ HOST, PORT = "127.0.0.1", int(sys.argv[1])
 SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 TIMEOUT = float(sys.argv[4]) if len(sys.argv) > 4 else 120
 PREFIX = sys.argv[5] if len(sys.argv) > 5 else ""
-HASH = "0000000000000000"
 rng = random.Random(SEED)
 
 
@@ -98,13 +97,13 @@ class Bot:
 
 
 a, b = Bot(PREFIX + "alice"), Bot(PREFIX + "bob")
-a.send(f"HELLO 1 {HASH} {a.nick}")
+a.send(f"HELLO 1 {a.nick}")
 a.send("CREATE")
 a.room = None
 while a.room is None:
     for line in a.lines():
         a.handle(line)
-b.send(f"HELLO 1 {HASH} {b.nick}")
+b.send(f"HELLO 1 {b.nick}")
 b.send(f"JOIN {a.room}")
 
 bots = {a.sock: a, b.sock: b}

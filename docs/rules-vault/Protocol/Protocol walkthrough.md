@@ -14,11 +14,11 @@ sequenceDiagram
     participant A as Client A (seat 0)
     participant S as Server
     participant B as Client B (seat 1)
-    A->>S: HELLO 1 0000000000000000 alice
+    A->>S: HELLO 1 alice
     S-->>A: WELCOME lobby
     A->>S: CREATE
     S-->>A: JOINED 1 0
-    B->>S: HELLO 1 0000000000000000 bob
+    B->>S: HELLO 1 bob
     S-->>B: WELCOME lobby
     B->>S: LIST
     S-->>B: ROOMS 1,1,waiting,alice

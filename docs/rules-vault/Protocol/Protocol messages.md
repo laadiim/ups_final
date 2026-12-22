@@ -14,7 +14,7 @@ limits. Types: `int`, `bool` (`0`/`1`), `opt<T>` (`-` = none), `hex` (`q,r`),
 
 | Message | Allowed in ([[Allowed requests]]) | Success reply | Meaning |
 |---|---|---|---|
-| `HELLO <version> <data_hash> <nick>` | first message only | `WELCOME` | log in or resume (§4.1) |
+| `HELLO <version> <nick>` | first message only | `WELCOME` | log in or resume (§4.1) |
 | `PONG` | any time after `HELLO` | — | answer to `PING` (§4.2) |
 | `LIST` | lobby | `ROOMS` | list rooms (§6) |
 | `CREATE` | lobby | `JOINED <id> 0` | create a room (§6) |

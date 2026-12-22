@@ -39,8 +39,6 @@ int main(int argc, char** argv) {
     settings.maxRooms = config.maxRooms;
     settings.maxPlayers = config.maxPlayers;
     settings.local = config.local;
-    // TODO: otisk sdílených dat (§13), až budou soubory v shared/data
-    settings.dataHash = "0000000000000000";
     std::random_device device;
     settings.seed = (std::uint64_t(device()) << 32) | device();
 

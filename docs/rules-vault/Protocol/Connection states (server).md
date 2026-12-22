@@ -15,7 +15,7 @@ stateDiagram-v2
     AwaitingHello --> LoggedIn : valid HELLO / WELCOME
     AwaitingHello --> Closing : any other first message / BYE PROTOCOL
     AwaitingHello --> Closing : 5 s without HELLO / BYE TIMEOUT
-    AwaitingHello --> Closing : wrong version, wrong data hash, server full / FAIL
+    AwaitingHello --> Closing : wrong version, server full / FAIL
     LoggedIn --> LoggedIn : request / reply
     LoggedIn --> LoggedIn : 5 s nothing sent / PING
     LoggedIn --> LoggedIn : invalid message / ERROR (strike 1 and 2)

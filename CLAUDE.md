@@ -80,8 +80,8 @@ godot --path client -- --nick a --connect         # run the GUI (Godot .NET 4.8 
 godot --path client -- --nick a --autoplay --create --screenshots /tmp/shots
 ```
 
-Handshake for manual testing with `nc`: `HELLO 1 0000000000000000 <nick>` (protocol
-version, data hash, nick, in that order).
+Handshake for manual testing with `nc`: `HELLO 1 <nick>` (protocol
+version, nick, in that order).
 
 The assignment requires building with a standard tool (make/cmake, dotnet). Bash build
 scripts and IDE-only builds don't count. Keep `make` working from a clean checkout on
@@ -139,9 +139,9 @@ Breaking a "red" requirement means the work is rejected. Check changes against t
   and the room closes.
 - **Randomness:** only the server rolls (map generation, upgrade draws) and sends the
   results. No PRNG has to match across languages.
-- **Data hash:** the handshake carries an FNV-1a 64-bit hash of the shared data files, so
-  mismatched builds are refused. Not implemented yet: `shared/data` is still empty and the
-  server expects `0000000000000000` (TODO in `server/src/main.cpp`).
+- **No data hash:** `HELLO` used to carry a hash of the shared data files; it was removed
+  because it was never computed. Only the protocol version is checked, so bump it when
+  game data changes incompatibly.
 
 `shared/protocol.md` is the source of truth for anything on the wire. If code and
 protocol disagree, fix one of them deliberately and keep the other in sync. Don't let

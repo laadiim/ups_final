@@ -26,8 +26,8 @@ a odmítnuté tahy vypisuje s kódem, který by poslal server. Příkaz `help` v
 ovládání; `p0`/`p1` před příkazem hraje za daného hráče, takže jde zkoušet i tahy mimo
 pořadí.
 
-Ruční zkouška přes `nc`: první řádek musí být `HELLO 1 0000000000000000 <přezdívka>`
-(verze protokolu, otisk dat, přezdívka).
+Ruční zkouška přes `nc`: první řádek musí být `HELLO 1 <přezdívka>`
+(verze protokolu, přezdívka).
 
 ## Stav
 
@@ -50,8 +50,7 @@ stejný jako na začátku.
 Proti serveru hraje i Godot klient (`../client`): dva klienti odehráli 10 zápasů za sebou
 bez `ERROR`, výpadky ověřené z jeho strany jsou v [`../client/README.md`](../client/README.md).
 
-Chybí (zadání nevyžaduje): otisk sdílených dat (zatím pevně `0000000000000000`), lokální
-režim (`--local` zatím jen naslouchá na 127.0.0.1 a vypíše `PORT <n>`).
+Chybí (zadání nevyžaduje): lokální režim (`--local` zatím jen naslouchá na 127.0.0.1 a vypíše `PORT <n>`).
 
 Pozor na remízy: přesná shoda životů na konci kola znamená opakování kola bez omezení
 (protokol §16). Roboti, kteří se náhodně potulují, tak občas remizují desítky kol.

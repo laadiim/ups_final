@@ -30,8 +30,6 @@ Things to know before building on the API, as of the current `server/src/rules`.
   board radius, so they become `ERROR INVALID_VALUE` before reaching the rules.
 
 ## Not implemented on the server (not required by the assignment)
-- **Data hash:** `HELLO` must carry `0000000000000000`; the FNV-1a hash of `shared/data`
-  is not computed yet (spec §13, TODO in `server/src/main.cpp`).
 - **Local mode:** `--local` binds to 127.0.0.1 and prints `PORT <n>`, nothing more.
 
 Everything the assignment does require of the server is covered by [[Server testing]].
@@ -41,7 +39,6 @@ Everything the assignment does require of the server is covered by [[Server test
   ring-collapse constants live in `client/src/Net/Catalog.cs` until `shared/data` has a
   format. If [[RulesConfig]] changes, the collapse countdown in the HUD is wrong until
   the next SNAPSHOT; nothing the client sends depends on it ([[GameModel]]).
-- **Data hash:** the client sends `0000000000000000`, the same as the server expects.
 - **Local mode:** the client cannot start its own server yet (the server has no `LOCAL`).
 - **Not run on Windows or the lab PCs**, and the Godot export is untested here (no export
   templates). See [[Client testing]].

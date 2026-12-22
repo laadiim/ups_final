@@ -40,7 +40,6 @@ Seat         ::= INTEGER (0..1)            -- 0 = zakladatel místnosti, 1 = př
 
 Nick         ::= VisibleString (SIZE (1..16))
                  (FROM ("A".."Z" | "a".."z" | "0".."9" | "_" | "-"))
-DataHash     ::= VisibleString (SIZE (16)) (FROM ("0".."9" | "a".."f"))
 
 -- Axiální souřadnice. Na ploše platí max(|q|, |r|, |q+r|) <= radius.
 -- Zápis: "q,r", např. "-4,4"
@@ -113,7 +112,7 @@ ClientMessage ::= CHOICE {
     take      Take
 }
 
-Hello        ::= SEQUENCE { protocol-version Counter, data-hash DataHash, nick Nick }
+Hello        ::= SEQUENCE { protocol-version Counter, nick Nick }
 Join         ::= SEQUENCE { room RoomId }
 Pick         ::= SEQUENCE { version StateVersion, hero HeroId }
 TargetAction ::= SEQUENCE { version StateVersion, target Hex }
@@ -156,7 +155,6 @@ ServerMessage ::= CHOICE {
 
 FailReason ::= CHOICE {
     version-mismatch   Counter,            -- verze serveru; poté konec spojení
-    data-mismatch      DataHash,           -- otisk serveru; poté konec spojení
     server-full        NULL,               -- poté konec spojení
     room-limit         NULL,
     no-such-room       NULL,

@@ -28,8 +28,7 @@ public:
         int maxRooms = 16;
         int maxPlayers = 64;
         bool local = false;
-        std::string dataHash = "0000000000000000"; // §13
-        std::uint64_t seed = 0;                    // základ pro semínka místností
+        std::uint64_t seed = 0; // základ pro semínka místností
     };
 
     explicit Lobby(Settings settings);

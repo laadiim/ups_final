@@ -23,12 +23,6 @@ public static class Catalog
 {
     public const int ProtocolVersion = 1;
 
-    /// <summary>
-    /// Otisk sdílených dat (§13). Server ho zatím nepočítá a čeká samé nuly
-    /// (TODO v server/src/main.cpp); až budou soubory v shared/data, spočítá ho i klient.
-    /// </summary>
-    public const string DataHash = "0000000000000000";
-
     public const int DefaultPort = 4242;
 
     // Výchozí pravidla (agon-client RulesConfig): okraj padá od 18. tahu každé 2 tahy,

@@ -98,9 +98,6 @@ public static class Fields
     public static string OneOf(string field, params string[] allowed) =>
         allowed.Contains(field) ? field : throw new ProtocolException($"neplatná hodnota '{field}'");
 
-    public static bool IsDataHash(string s) =>
-        s.Length == 16 && s.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f');
-
     /// <summary>Kontroluje, že zpráva má přesně daný počet polí (bez příkazu).</summary>
     public static void Count(string[] fields, int expected, string command)
     {

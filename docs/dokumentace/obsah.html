@@ -66,7 +66,7 @@
 <p class="cap">Tabulka 3.1: Všechny zprávy protokolu. Velkými písmeny jsou pevné části, malými proměnné. <code>v</code> je verze stavu hry, <code>seat</code> číslo hráče (0 nebo 1).</p>
 <table><thead><tr><th style="width:47%">zpráva<th style="width:16%">povolené stavy<th>popis</thead>
 <tr class=g><th colspan=3>Zprávy klienta
-<tr><td><code>HELLO verze otisk nick</code><td>připojeno<td>Přihlášení, nebo návrat do rozehrané hry.
+<tr><td><code>HELLO verze nick</code><td>připojeno<td>Přihlášení, nebo návrat do rozehrané hry.
 <tr><td><code>LIST</code><td>lobby<td>Žádost o seznam místností.
 <tr><td><code>CREATE</code><td>lobby<td>Založení místnosti.
 <tr><td><code>JOIN room</code><td>lobby<td>Vstup do místnosti.
@@ -125,7 +125,6 @@
 <table><thead><tr><th style="width:39%">kód<th>kdy</thead>
 <tr class=g><th colspan=2>FAIL
 <tr><td><code>VERSION_MISMATCH verze</code><td>Jiná verze protokolu, následuje odpojení.
-<tr><td><code>DATA_MISMATCH otisk</code><td>Jiný otisk sdílených dat, následuje odpojení.
 <tr><td><code>SERVER_FULL</code><td>Dosažen limit hráčů, následuje odpojení.
 <tr><td><code>ROOM_LIMIT</code><td>Dosažen limit místností.
 <tr><td><code>NO_SUCH_ROOM</code>, <code>ROOM_FULL</code><td>Místnost neexistuje, nebo je plná.
@@ -168,7 +167,6 @@
 <li>Hráče určuje jen přezdívka. Kdo se přihlásí existující přezdívkou, převezme její relaci a staré spojení dostane <code>BYE REPLACED</code>.</li>
 <li>Při <code>LEAVE</code> během hry dostane odcházející hráč <code>LEFT</code> a po něm i <code>MATCH_ENDED</code>. Při <code>QUIT</code> během hry dostane odcházející jen <code>BYE QUIT</code>, <code>MATCH_ENDED</code> přijde pouze soupeři.</li>
 <li>Snímek na začátku kola už zahrnuje i události bloku <code>EVENTS</code>, který za ním následuje. Události nesou absolutní hodnoty, takže jejich opakované použití nevadí.</li>
-<li>Otisk sdílených dat má být FNV-1a (64 bitů). Sdílená data zatím neexistují, obě strany proto používají šestnáct nul.</li>
 <li>Seznam <code>ROOMS</code> je jeden řádek, a platí pro něj tedy limit 1024 bajtů. To stačí zhruba na 30 místností s nejdelšími přezdívkami (výchozí limit serveru je 16). Čekající místnosti jsou v seznamu první a ty, které se nevejdou, server vynechá.</li>
 </ul>
 
@@ -288,6 +286,6 @@ S: EVENTS_END</div>
 <ul>
 <li>Hra nemá časový limit tahu, takže připojený hráč může zdržovat bez omezení.</li>
 <li>Remízové kolo se opakuje a počet opakování není omezen.</li>
-<li>Hratelní jsou čtyři hrdinové z osmi a chybí lokální hra i otisk sdílených dat.</li>
+<li>Hratelní jsou čtyři hrdinové z osmi a chybí lokální hra.</li>
 <li>Klient zatím nebyl vyzkoušen na MS Windows.</li>
 </ul>

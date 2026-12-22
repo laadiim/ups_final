@@ -58,10 +58,4 @@ bool isNick(std::string_view s) {
     });
 }
 
-bool isDataHash(std::string_view s) {
-    if (s.size() != 16) return false;
-    return std::all_of(s.begin(), s.end(),
-                       [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
-}
-
 } // namespace agon::protocol

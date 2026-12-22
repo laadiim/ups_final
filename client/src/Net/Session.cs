@@ -332,7 +332,7 @@ public sealed class Session
         {
             case NetConnected:
                 _lastReceived = now;
-                var hello = $"HELLO {Catalog.ProtocolVersion} {Catalog.DataHash} {Nick}";
+                var hello = $"HELLO {Catalog.ProtocolVersion} {Nick}";
                 _pending.Enqueue("HELLO");
                 _conn!.Send(hello);
                 Log($">> {hello}");
@@ -484,7 +484,6 @@ public sealed class Session
                 Fail(m.Fields[0] switch
                 {
                     "VERSION_MISMATCH" => "The server uses a different protocol version.",
-                    "DATA_MISMATCH" => "The server has different game data (another game version).",
                     "SERVER_FULL" => "The server is full.",
                     _ => throw new ProtocolException($"neznámý kód odmítnutí HELLO {m.Fields[0]}"),
                 });

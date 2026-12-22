@@ -102,9 +102,9 @@ std::optional<Clock::time_point> Lobby::nextDeadline() const {
 void Lobby::hello(net::Connection& conn, const Message& m, Clock::time_point now) {
     // Cokoli jiného než platný HELLO jako první zpráva → okamžité odpojení
     int version = 0;
-    if (m.command != "HELLO" || m.fields.size() != 3
+    if (m.command != "HELLO" || m.fields.size() != 2
         || protocol::parseInt(m.fields[0], 0, INT_MAX, version) != Parse::Ok
-        || !protocol::isDataHash(m.fields[1]) || !protocol::isNick(m.fields[2])) {
+        || !protocol::isNick(m.fields[1])) {
         log::warn(session::describe(conn) + ": BYE PROTOCOL, první zpráva není platný HELLO");
         conn.bye("PROTOCOL");
         return;
@@ -115,14 +115,8 @@ void Lobby::hello(net::Connection& conn, const Message& m, Clock::time_point now
         conn.close();
         return;
     }
-    if (m.fields[1] != settings_.dataHash) {
-        log::warn(session::describe(conn) + ": FAIL DATA_MISMATCH, odpojuji");
-        conn.send(Line("FAIL DATA_MISMATCH") << settings_.dataHash);
-        conn.close();
-        return;
-    }
 
-    const std::string& nick = m.fields[2];
+    const std::string& nick = m.fields[1];
     auto it = players_.find(nick);
 
     // Nový hráč

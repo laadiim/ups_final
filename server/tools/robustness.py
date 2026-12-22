@@ -12,7 +12,6 @@ needs root): "drop" stops forwarding in both directions without closing anything
 """
 import os, random, re, select, socket, struct, subprocess, sys, threading, time, traceback
 
-HASH = "0000000000000000"
 
 
 # ---------------------------------------------------------------- server and clients
@@ -61,7 +60,7 @@ class Client:
         self.v = None        # version of the last OPTIONS block
         self.options = None
         if hello:
-            self.send(f"HELLO 1 {HASH} {nick}")
+            self.send(f"HELLO 1 {nick}")
             self.welcome = self.expect(r"WELCOME")
 
     def send(self, line):
@@ -342,7 +341,7 @@ def wrong_state(srv):
         assert r == want, f"{line} -> {r}"
     A, B = game(srv.port, "carol", "dave")
     for who, line, want in [(A, "LIST", "ERROR BAD_STATE"), (B, "CREATE", "ERROR BAD_STATE"),
-                            (B, f"HELLO 1 {HASH} dave", "ERROR BAD_STATE")]:
+                            (B, "HELLO 1 dave", "ERROR BAD_STATE")]:
         r = who.request(line)
         assert r == want, f"{line} -> {r}"
 
@@ -387,10 +386,10 @@ def framing(srv):
 
 @scenario()
 def hello_variants(srv):
-    for line, want in [(f"HELLO 2 {HASH} a", r"FAIL VERSION_MISMATCH 1"),
-                       ("HELLO 1 ffffffffffffffff a", r"FAIL DATA_MISMATCH"),
-                       (f"HELLO 1 {HASH} bad.nick", r"BYE PROTOCOL"),
-                       (f"HELLO 1 {HASH} " + "n" * 17, r"BYE PROTOCOL"),
+    for line, want in [("HELLO 2 a", r"FAIL VERSION_MISMATCH 1"),
+                       ("HELLO 1 0000000000000000 a", r"BYE PROTOCOL"),
+                       ("HELLO 1 bad.nick", r"BYE PROTOCOL"),
+                       ("HELLO 1 " + "n" * 17, r"BYE PROTOCOL"),
                        ("LIST", r"BYE PROTOCOL")]:
         c = Client(srv.port, "x", hello=False)
         c.send(line)
@@ -589,7 +588,7 @@ def limits_test(binary):
     try:
         a, b, c = (Client(srv.port, n) for n in "abc")
         d = Client(srv.port, "d", hello=False)
-        d.send(f"HELLO 1 {HASH} d")
+        d.send("HELLO 1 d")
         d.expect(r"FAIL SERVER_FULL")
         d.expect_closed()
         a.request("CREATE", r"JOINED 1 0")

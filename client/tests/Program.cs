@@ -314,7 +314,7 @@ internal static class Program
         var server = new FakeServer();
         s.Connect("127.0.0.1", server.Port, "tester");
         server.Accept(s);
-        Check(server.ReadLine(s) == $"HELLO 1 {Catalog.DataHash} tester", "HELLO");
+        Check(server.ReadLine(s) == "HELLO 1 tester", "HELLO");
         return (s, server, () => now, t => now = t);
     }
 
@@ -370,7 +370,7 @@ internal static class Program
         // Za 2 s nový pokus se stejnou přezdívkou
         setNow(now() + Session.ReconnectEvery + 0.1);
         server.Accept(s);
-        Check(server.ReadLine(s) == $"HELLO 1 {Catalog.DataHash} tester", "HELLO při obnově");
+        Check(server.ReadLine(s) == "HELLO 1 tester", "HELLO při obnově");
         server.Write("WELCOME lobby\n");
         Pump(s, () => s.Link == Link.Online);
         Check(s.Place == Place.Lobby && s.Notices.Contains("The game ended while you were disconnected."), "hra skončila");

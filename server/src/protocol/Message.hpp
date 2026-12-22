@@ -39,7 +39,4 @@ Parse parseHex(std::string_view s, int radius, Game::Rules::Hex& out);
 /// `[A-Za-z0-9_-]{1,16}`
 bool isNick(std::string_view s);
 
-/// 16 malých hexadecimálních číslic (§13)
-bool isDataHash(std::string_view s);
-
 } // namespace agon::protocol

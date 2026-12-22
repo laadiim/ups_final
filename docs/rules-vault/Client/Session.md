@@ -67,7 +67,7 @@ notices the outage itself.
 |---|---|
 | `WELCOME lobby` | `Online`, lobby, `LIST`; after an outage that was in a game: notice "The game ended while you were disconnected." |
 | `WELCOME game <room> <seat>` | `Online`, new [[GameModel]]; the server resends the state (§4.4) |
-| `FAIL` to `HELLO` | `VERSION_MISMATCH`, `DATA_MISMATCH`, `SERVER_FULL` → `Disconnected` with a reason |
+| `FAIL` to `HELLO` | `VERSION_MISMATCH`, `SERVER_FULL` → `Disconnected` with a reason |
 | `BYE TIMEOUT` | treated as an outage → `Reconnecting` |
 | `BYE PROTOCOL` / `REPLACED` / `SHUTDOWN` | `Disconnected` with a reason, no reconnect |
 | `FAIL STALE`, `OFFER_CLOSED` | ignored; the new state is already on its way |

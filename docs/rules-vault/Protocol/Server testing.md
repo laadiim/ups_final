@@ -59,7 +59,7 @@ machines.
 | `wrong_state` | wrong state | e.g. `STEP` in the lobby → `ERROR` ([[Allowed requests]]) |
 | `rule_violations` | breaking the rules | not your turn, illegal step → `ERROR` ([[Error mapping]]) |
 | `framing` | framing | line over 1024 B, non-printable byte, one byte at a time |
-| `hello_variants` | handshake | wrong version / data hash → `FAIL`; bad or too long nick, non-`HELLO` first line → `BYE PROTOCOL`; no `HELLO` in 5 s → `BYE TIMEOUT` |
+| `hello_variants` | handshake | wrong version → `FAIL`; extra field, bad or too long nick, non-`HELLO` first line → `BYE PROTOCOL`; no `HELLO` in 5 s → `BYE TIMEOUT` |
 | `limits` | player and room limits | `FAIL SERVER_FULL` on `HELLO`, `FAIL ROOM_LIMIT` on `CREATE` |
 | `idle_ping` | ping only when idle | `PING` after 5 s of silence |
 | `silent_client_times_out` | dead peer | `BYE TIMEOUT` after 15 s |

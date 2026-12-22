@@ -15,7 +15,6 @@ using agon::Clock;
 using agon::lobby::Lobby;
 using test::check;
 
-constexpr std::string_view kHash = "0123456789abcdef";
 const Clock::time_point T0 = Clock::time_point{} + std::chrono::hours(1);
 
 /// Falešný klient: spojení bez soketu
@@ -37,7 +36,6 @@ Lobby makeLobby(int maxRooms = 4, int maxPlayers = 8) {
     Lobby::Settings s;
     s.maxRooms = maxRooms;
     s.maxPlayers = maxPlayers;
-    s.dataHash = std::string(kHash);
     s.seed = 42;
     return Lobby(s);
 }
@@ -47,7 +45,7 @@ void say(Lobby& lobby, Client& c, std::string_view line, Clock::time_point now =
 }
 
 void hello(Lobby& lobby, Client& c, std::string_view nick) {
-    say(lobby, c, "HELLO 1 " + std::string(kHash) + " " + std::string(nick));
+    say(lobby, c, "HELLO 1 " + std::string(nick));
 }
 
 bool startsWith(std::string_view s, std::string_view prefix) {
@@ -118,17 +116,16 @@ void testHello() {
     check(first(binary.read()) == "BYE PROTOCOL", "netisknutelné znaky → BYE PROTOCOL");
 
     Client old;
-    say(lobby, old, "HELLO 7 " + std::string(kHash) + " pepa");
+    say(lobby, old, "HELLO 7 pepa");
     check(first(old.read()) == "FAIL VERSION_MISMATCH 1" && old.conn.closing,
           "jiná verze protokolu → FAIL VERSION_MISMATCH");
 
-    Client hash;
-    say(lobby, hash, "HELLO 1 ffffffffffffffff pepa");
-    check(first(hash.read()) == "FAIL DATA_MISMATCH " + std::string(kHash),
-          "jiný otisk dat → FAIL DATA_MISMATCH");
+    Client extra;
+    say(lobby, extra, "HELLO 1 0000000000000000 pepa");
+    check(first(extra.read()) == "BYE PROTOCOL", "pole navíc v HELLO → BYE PROTOCOL");
 
     Client badNick;
-    say(lobby, badNick, "HELLO 1 " + std::string(kHash) + " ne-platná!");
+    say(lobby, badNick, "HELLO 1 ne-platná!");
     check(first(badNick.read()) == "BYE PROTOCOL", "neplatná přezdívka v HELLO → BYE PROTOCOL");
 
     Client a, b, c;
@@ -311,7 +308,7 @@ void testOutage() {
         check(first(d.alice.read()) == "FAIL PAUSED", "během pauzy → FAIL PAUSED");
 
         Client bob2;
-        say(d.lobby, bob2, "HELLO 1 " + std::string(kHash) + " bob", T0 + seconds(10));
+        say(d.lobby, bob2, "HELLO 1 bob", T0 + seconds(10));
         const auto b = bob2.read();
         check(first(b) == "WELCOME game 1 1" && has(b, "SNAPSHOT_BEGIN"),
               "návrat → WELCOME game a SNAPSHOT");

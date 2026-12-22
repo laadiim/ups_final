@@ -3,7 +3,6 @@ namespace Agon.Net;
 public sealed record HeroInfo(
     string Id,
     string Name,
-    string Epithet,
     string Archetype,
     string PassiveName,
     string PassiveText,
@@ -54,87 +53,86 @@ public static class Catalog
 
     public static readonly IReadOnlyDictionary<string, HeroInfo> Heroes = new[]
     {
-        new HeroInfo("achilles", "Achilles", "rychlonohý", "rváč · hazardér",
-            "Ichór a pata",
-            "Na začátku každého jeho tahu se parita přepne. V lichých tazích je v Patě a veškeré "
-            + "poškození, které utrží, je dvojnásobné; v sudých je v Ichóru a neutrží nic. "
-            + "Odhoz to neovlivní.",
-            "myrmidon_charge", "Myrmidonský útok",
-            "Vyrazí až o 4 pole v přímce, bez bodů pohybu. První nepřítel v cestě utrží 2 "
-            + "poškození a je odhozen o 2; Achilles zastaví na poli před ním. Cesta musí být "
-            + "průchozí."),
-        new HeroInfo("heracles", "Héraklés", "v lví kůži", "rváč · kontrola",
-            "Nemejská kůže",
-            "Každé příchozí poškození je o 1 menší, nejméně však 1 za zásah.",
-            "herculean_throw", "Héraklův hod",
-            "Popadne sousedního nepřítele, způsobí mu 1 poškození a mrští jím až o 3 pole "
-            + "libovolným směrem. Platí pravidla nárazu i propasti."),
-        new HeroInfo("perseus", "Perseus", "s okřídlenými sandály", "šermíř · kontrola",
-            "Okřídlené sandály",
-            "Suť stojí Persea jen 1 bod pohybu a jednou za tah smí projít balvanem, aniž by "
-            + "na něm zastavil.",
-            "gorgons_gaze", "Pohled Gorgony",
-            "Nepřítel do vzdálenosti 3 na dohled má v příštím tahu nula bodů pohybu; "
-            + "schopnost použít smí. Bez poškození a bez odhozu."),
-        new HeroInfo("odysseus", "Odysseus", "mnohoúskočný", "střelec · vyčerpání",
-            "Mētis",
-            "Nestojí-li na začátku tahu vedle nepřítele, získá +1 bod pohybu.",
-            "bow_of_ithaca", "Luk z Ithaky",
-            "Výstřel po přímce až na 4 pole. První zasažený nepřítel utrží 2 poškození a je "
-            + "odhozen o 2. Vyžaduje přímou viditelnost."),
-        new HeroInfo("atalanta", "Atalanta", "rychlonohá", "šermířka · zóny",
-            "Rychlé nohy", "+1 bod pohybu za tah. Třetí seknutí to nepřidá.",
-            "hunters_snare", "Lovcova past",
-            "Položí past na volné pole do vzdálenosti 2. První nepřítel, který na ni vstoupí, "
-            + "utrží 1 poškození a přijde o všechny body pohybu."),
-        new HeroInfo("ajax", "Aiás", "hradba", "tank · rváč",
-            "Věžový štít", "Aiás není nikdy odhozen o víc než jedno pole a neutrží poškození nárazem.",
-            "shield_bash", "Úder štítem",
-            "Sousední nepřítel utrží 1 poškození a je odhozen o 2. Platí pravidla nárazu i propasti."),
-        new HeroInfo("theseus", "Théseus", "přemožitel Mínótaura", "znalec terénu",
-            "Přemožitel Mínótaura",
-            "Jednou za tah způsobí seknutí nepříteli u balvanu, Omfalu nebo okraje plochy "
-            + "+1 poškození, a tedy i +1 pole odhozu.",
-            "ariadnes_thread", "Ariadnina nit",
-            "Přenese se na pole, kde stál na začátku svého předchozího tahu, je-li volné a průchozí."),
-        new HeroInfo("orpheus", "Orfeus", "s lyrou", "kontrola · oslabení",
-            "Ozvěna lyry",
-            "Nepřítel, který skončí tah vedle Orfea, má v příštím tahu o bod pohybu méně.",
-            "song_of_charming", "Okouzlující píseň",
-            "Určí pole do vzdálenosti 3 od nepřítele. V příštím tahu musí nepřítel první 2 body "
-            + "pohybu utratit cestou k tomuto poli."),
+        new HeroInfo("achilles", "Achilles", "Brawler · high risk",
+            "Ichor and Heel",
+            "Alternates every turn. On odd turns he is in Heel and takes double damage; on even "
+            + "turns he is in Ichor and takes none. Knockback works as usual in both.",
+            "myrmidon_charge", "Myrmidon Charge",
+            "Dash up to 4 hexes in a straight line without spending move points. The first enemy "
+            + "in the way takes 2 damage and is pushed 2 hexes; Achilles stops in front of them. "
+            + "The path must be passable."),
+        new HeroInfo("heracles", "Heracles", "Brawler · control",
+            "Nemean Hide",
+            "Takes 1 less damage from every hit, but always at least 1.",
+            "herculean_throw", "Herculean Throw",
+            "Deal 1 damage to an adjacent enemy and throw them up to 3 hexes in any direction. "
+            + "Slams and chasms apply."),
+        new HeroInfo("perseus", "Perseus", "Skirmisher · control",
+            "Winged Sandals",
+            "Scree costs 1 move point instead of 2. Once per turn he can move through a boulder, "
+            + "but not stop on it.",
+            "gorgons_gaze", "Gorgon's Gaze",
+            "An enemy within 3 hexes and in line of sight gets no move points next turn. They can "
+            + "still use their ability. No damage or knockback."),
+        new HeroInfo("odysseus", "Odysseus", "Ranged · attrition",
+            "Metis",
+            "Gets +1 move point if no enemy is adjacent at the start of his turn.",
+            "bow_of_ithaca", "Bow of Ithaca",
+            "Shoot up to 4 hexes in a straight line. The first enemy hit takes 2 damage and is "
+            + "pushed 2 hexes. Needs line of sight."),
+        new HeroInfo("atalanta", "Atalanta", "Skirmisher · zoning",
+            "Swift of Foot", "+1 move point per turn. The limit of 2 slices still applies.",
+            "hunters_snare", "Hunter's Snare",
+            "Place a snare on an empty hex within 2 hexes. The first enemy to step on it takes 1 "
+            + "damage and loses all remaining move points."),
+        new HeroInfo("ajax", "Ajax", "Tank · brawler",
+            "Tower Shield", "Never pushed more than 1 hex and takes no slam damage.",
+            "shield_bash", "Shield Bash",
+            "An adjacent enemy takes 1 damage and is pushed 2 hexes. Slams and chasms apply."),
+        new HeroInfo("theseus", "Theseus", "Terrain specialist",
+            "Minotaur Slayer",
+            "Once per turn, a slice against an enemy next to a boulder, the centre stone or the "
+            + "board edge deals +1 damage, which also pushes them 1 hex further.",
+            "ariadnes_thread", "Ariadne's Thread",
+            "Teleport to the hex where he started his previous turn, if it is empty and passable."),
+        new HeroInfo("orpheus", "Orpheus", "Control · debuff",
+            "Echo of the Lyre",
+            "An enemy that ends its turn next to Orpheus has 1 less move point next turn.",
+            "song_of_charming", "Song of Charming",
+            "Choose a hex within 3 hexes of the enemy. Next turn they must spend their first 2 "
+            + "move points moving toward it."),
     }.ToDictionary(h => h.Id);
 
     public static readonly IReadOnlyDictionary<string, UpgradeInfo> Upgrades = new[]
     {
-        new UpgradeInfo("vigor", "Síla života", "+3 k maximálnímu zdraví a okamžitě vyléčí 3.", "common"),
-        new UpgradeInfo("might", "Moc", "+1 poškození seknutím, a tím i +1 pole odhozu.", "common"),
-        new UpgradeInfo("fleet", "Hbitost", "+1 bod pohybu za tah.", "common"),
-        new UpgradeInfo("focus", "Soustředění", "-1 k přebíjení schopnosti, nejméně na 2.", "common"),
-        new UpgradeInfo("aegis", "Egida", "-1 ke každému poškození, nejméně 1 za zásah.", "common"),
-        new UpgradeInfo("sure_footed", "Jistý krok", "Suť stojí jen 1 bod pohybu.", "common"),
-        new UpgradeInfo("ironhide", "Železná kůže", "Žádné poškození nárazem. Pád do propasti bolí dál.", "common"),
-        new UpgradeInfo("anchor", "Kotva", "Odhoz o jedno pole menší, nejméně nula.", "common"),
-        new UpgradeInfo("momentum", "Rozmach", "První seknutí v tahu odhodí o pole dál, bez poškození navíc.", "common"),
-        new UpgradeInfo("hunters_eye", "Lovcovo oko", "+1 k dosahu nebo délce výpadu schopnosti.", "common"),
-        new UpgradeInfo("titans_vigor", "Titánská síla", "+6 k maximálnímu zdraví a okamžitě vyléčí 6.", "greater"),
-        new UpgradeInfo("wrath", "Hněv", "+1 poškození seknutím i schopností.", "greater"),
-        new UpgradeInfo("windrunner", "Běžec větru", "+2 body pohybu za tah.", "greater"),
-        new UpgradeInfo("second_wind", "Druhý dech",
-            "Jednou za kolo přežije úder, který by ho srazil na nulu, s 1 zdravím a útočník je odhozen o 2.", "greater"),
-        new UpgradeInfo("bulwark", "Násep", "Žádné poškození nárazem a odhoz nejvýš o jedno pole.", "greater"),
-        new UpgradeInfo("echo", "Ozvěna", "Jednou za kolo použije schopnost podruhé, bez přebíjení.", "greater"),
-        new UpgradeInfo("rage_of_peleus_son", "Hněv Péleovce", "V Patě dávají Achillova seknutí +1 poškození.", "signature"),
-        new UpgradeInfo("the_twelve_labours", "Dvanáct prací", "Hod způsobí 2 poškození a dolétne až na 5 polí.", "signature"),
-        new UpgradeInfo("the_averted_eye", "Odvrácený zrak", "Pohled dosáhne na 4 pole a způsobí 1 poškození.", "signature"),
-        new UpgradeInfo("the_great_bow", "Velký luk", "Výstřel způsobí 3, odhodí o 3 a doletí na 6 polí.", "signature"),
-        new UpgradeInfo("the_calydonian_hunt", "Kalydónský hon", "Dvě pasti najednou a past způsobí 2.", "signature"),
-        new UpgradeInfo("the_sevenfold_shield", "Sedmerý štít",
-            "Aiáse nelze odhodit a nepřítel, který skončí tah vedle něj, utrží 1.", "signature"),
-        new UpgradeInfo("labyrinth_lore", "Znalost labyrintu",
-            "Pasivní schopnost počítá i pole u propasti a nit se přebíjí jen 3 tahy.", "signature"),
-        new UpgradeInfo("the_descent", "Sestup",
-            "Píseň ovládne 3 body pohybu a nepřítel v tom tahu nesmí použít schopnost.", "signature"),
+        new UpgradeInfo("vigor", "Vigor", "+3 max HP and heal 3 now.", "common"),
+        new UpgradeInfo("might", "Might", "+1 slice damage, which also pushes 1 hex further.", "common"),
+        new UpgradeInfo("fleet", "Fleet", "+1 move point per turn.", "common"),
+        new UpgradeInfo("focus", "Focus", "-1 ability cooldown, down to 2 at the lowest.", "common"),
+        new UpgradeInfo("aegis", "Aegis", "Take 1 less damage from every hit, but at least 1.", "common"),
+        new UpgradeInfo("sure_footed", "Sure-footed", "Scree costs 1 move point instead of 2.", "common"),
+        new UpgradeInfo("ironhide", "Ironhide", "No slam damage. Chasms still hurt.", "common"),
+        new UpgradeInfo("anchor", "Anchor", "You are pushed 1 hex less.", "common"),
+        new UpgradeInfo("momentum", "Momentum", "Your first slice each turn pushes 1 hex further. No extra damage.", "common"),
+        new UpgradeInfo("hunters_eye", "Hunter's Eye", "+1 ability range or dash distance.", "common"),
+        new UpgradeInfo("titans_vigor", "Titan's Vigor", "+6 max HP and heal 6 now.", "greater"),
+        new UpgradeInfo("wrath", "Wrath", "+1 damage on slices and your ability.", "greater"),
+        new UpgradeInfo("windrunner", "Windrunner", "+2 move points per turn.", "greater"),
+        new UpgradeInfo("second_wind", "Second Wind",
+            "Once per round, survive a hit that would kill you with 1 HP and push the attacker 2 hexes.", "greater"),
+        new UpgradeInfo("bulwark", "Bulwark", "No slam damage, and you are never pushed more than 1 hex.", "greater"),
+        new UpgradeInfo("echo", "Echo", "Once per round, use your ability a second time, ignoring its cooldown.", "greater"),
+        new UpgradeInfo("rage_of_peleus_son", "Rage of Peleus' Son", "Slices deal +1 damage while in Heel.", "signature"),
+        new UpgradeInfo("the_twelve_labours", "The Twelve Labours", "Herculean Throw deals 2 damage and reaches 5 hexes.", "signature"),
+        new UpgradeInfo("the_averted_eye", "The Averted Eye", "Gorgon's Gaze reaches 4 hexes and deals 1 damage.", "signature"),
+        new UpgradeInfo("the_great_bow", "The Great Bow", "Bow of Ithaca deals 3 damage, pushes 3 hexes and reaches 6.", "signature"),
+        new UpgradeInfo("the_calydonian_hunt", "The Calydonian Hunt", "You can have 2 snares out at once, and they deal 2 damage.", "signature"),
+        new UpgradeInfo("the_sevenfold_shield", "The Sevenfold Shield",
+            "Ajax can't be pushed, and an enemy that ends its turn next to him takes 1 damage.", "signature"),
+        new UpgradeInfo("labyrinth_lore", "Labyrinth Lore",
+            "Minotaur Slayer also counts hexes next to a chasm, and Ariadne's Thread has a cooldown of 3.", "signature"),
+        new UpgradeInfo("the_descent", "The Descent",
+            "Song of Charming controls 3 move points, and the enemy can't use their ability that turn.", "signature"),
     }.ToDictionary(u => u.Id);
 
     public static HeroInfo Hero(string id) => Heroes[id];

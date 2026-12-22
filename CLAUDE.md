@@ -193,7 +193,7 @@ of invalid messages and outages. Final submission by the **end of January**.
    here; ASan/LSan replaces it. Client side: **done and verified with the GUI** via a
    TCP proxy that black-holes traffic (25 s: auto-reconnect and resume; 80 s: opponent gets
    forfeit), kill -9 + restart with the same nick (resume), random bytes from a fake
-   server ("Server poslal neplatná data", no reconnect); fake-server unit tests in
+   server ("The server sent invalid data", no reconnect); fake-server unit tests in
    `client/tests`. Not yet tried on Windows / the lab PCs. ← current
 5. Write the docs, verify the build on the lab PCs, then
    local mode if time allows. Local mode (`--local`) is not implemented on the server yet
@@ -208,8 +208,9 @@ Open questions (also protocol §16):
 
 ## Conventions
 
-- **Language:** code identifiers in English. Comments, logs, user-facing text and
-  documentation in **Czech** (the course is Czech). Match the style already in `server/src`.
+- **Language:** code identifiers in English. Comments, logs and documentation in **Czech**
+  (the course is Czech). Match the style already in `server/src`. On-screen text in the
+  client is in plain **English**: short and factual, no flavour text.
 - **Rules code is the exception:** `src/rules/` and `src/cli/` use namespace `Game::Rules`
   / `Game::Cli` and English comments, as ported. Don't mix the styles within a file.
 - **C++:** C++20, namespace `agon` (`agon::net`, `agon::lobby`, …), headers `.hpp`, `#pragma once`,

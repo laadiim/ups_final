@@ -15,7 +15,7 @@ public partial class HowToPlay : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         var column = Ui.Column(16);
-        column.AddChild(Ui.Label("Jak hrát", 32, Ui.Heading));
+        column.AddChild(Ui.Label("How to play", 32, Ui.Heading));
 
         var text = new RichTextLabel
         {
@@ -37,7 +37,7 @@ public partial class HowToPlay : Control
         scroll.AddChild(text);
         column.AddChild(scroll);
 
-        var back = Ui.Button("Zpět");
+        var back = Ui.Button("Back");
         back.Pressed += () => ReturnPressed?.Invoke();
         column.AddChild(back);
 
@@ -51,39 +51,41 @@ public partial class HowToPlay : Control
         static string H(string s) => $"[font_size=20]{C(Ui.Heading, s)}[/font_size]\n";
 
         return
-            H("Cíl")
-            + "Srazte zdraví nepřátelského hrdiny na 0 a vyhrajete kolo. Zápas vyhrává, kdo první "
-            + "vyhraje 3 kola. Hraje se po síti proti druhému hráči: přihlaste se na server, "
-            + "založte místnost nebo vstupte do cizí.\n\n"
+            H("Goal")
+            + "Get the enemy hero to 0 HP to win a round. The first player to win 3 rounds wins the "
+            + "match. You play online against one other player: create a room or join one.\n\n"
 
-            + H("Ovládání")
-            + $"• Klikněte na sousední pole a hrdina na něj vkročí. {C(HexLayout.ReachHighlight, "Modrá")} "
-            + "pole jsou platné kroky.\n"
-            + $"• {C(HexLayout.SliceHighlight, "Oranžová")} pole jsou kroky, které zasáhnou. Po najetí "
-            + "myší ukážou poškození a kam bude nepřítel odhozen.\n"
-            + "• Tlačítko [b]schopnosti[/b] zapne výběr cíle, pak klikněte na orámované pole. "
-            + "Dalším stiskem výběr zrušíte.\n"
-            + "• Tlačítkem [b]Konec tahu[/b] předáte tah soupeři.\n\n"
+            + H("Controls")
+            + $"• Click a neighbouring hex to step onto it. {C(HexLayout.ReachHighlight, "Blue")} "
+            + "hexes are valid steps.\n"
+            + $"• {C(HexLayout.SliceHighlight, "Orange")} hexes are steps that hit the enemy. Hover "
+            + "over one to see the damage and where the enemy will be pushed.\n"
+            + "• Press the [b]ability[/b] button, then click an outlined hex to use it. Press the "
+            + "button again to cancel.\n"
+            + "• Press [b]End turn[/b] when you are done.\n\n"
 
-            + H("Váš tah")
-            + "• Máte 3 body pohybu. Krok stojí 1, suť (světlý štěrk) 2. Nevyužité body propadnou.\n"
-            + "• Jednou za tah smíte použít schopnost hrdiny, pokud není ve stavu přebíjení. "
-            + "Nestojí body pohybu.\n\n"
+            + H("Your turn")
+            + "• You have 3 move points. A step costs 1, or 2 on scree (light gravel). Unused points "
+            + "are lost.\n"
+            + "• You can use your hero's ability once per turn if it is off cooldown. It costs no "
+            + "move points.\n\n"
 
-            + H("Útok")
-            + "• Pohyb je útok: krok, který začíná i končí vedle nepřítele, je [b]seknutí[/b] "
-            + "za 1 poškození. Poškození dávají jen 2 seknutí za tah.\n"
-            + "• Každý bod poškození odhodí cíl o 1 pole přímo od vás.\n"
-            + "• Zastaví-li odhoz balvan, Omfalos, okraj plochy nebo druhý hrdina, cíl utrží +1 "
-            + "za každé pole, které neurazil (nejvýš +2). Odhoz do propasti způsobí 3.\n\n"
+            + H("Attacking")
+            + "• You attack by moving: a step that starts and ends next to the enemy is a "
+            + "[b]slice[/b] and deals 1 damage. Only 2 slices per turn deal damage.\n"
+            + "• Each point of damage pushes the target 1 hex directly away from you.\n"
+            + "• If a boulder, the centre stone, the board edge or the other hero stops the push, the "
+            + "target takes +1 damage for each hex left to travel (at most +2). Being pushed into a "
+            + "chasm deals 3.\n\n"
 
-            + H("Břeh")
-            + "Od 18. tahu se každé 2 tahy zřítí okrajový prstenec ostrova i s tím, kdo na něm "
-            + $"stojí. Prstenec, který padne příště, je orámován {C(HexLayout.CollapseWarning, "červeně")}. "
-            + "Stojí-li po 24. tahu oba hrdinové, kolo vyhrává ten s víc zdravím.\n\n"
+            + H("Collapsing edge")
+            + "From turn 18, the outer ring of the board collapses every 2 turns, along with anyone "
+            + $"standing on it. The next ring to go is outlined in {C(HexLayout.CollapseWarning, "red")}. "
+            + "If both heroes are still standing after turn 24, the one with more HP wins the round.\n\n"
 
-            + H("Vylepšení")
-            + "Po každém kole si oba hráči vyberou vylepšení, poražený víc. Začněte tah na "
-            + $"{C(HexLayout.Shrine, "zlaté svatyni")} v soupeřově polovině a získáte jedno uprostřed kola.";
+            + H("Upgrades")
+            + "Both players pick upgrades after each round, and the loser gets more. Start your turn "
+            + $"on the {C(HexLayout.Shrine, "gold shrine")} in your opponent's half to get one "
+            + "during a round.";
     }
 }

@@ -24,10 +24,10 @@ run 70 s of reconnecting in milliseconds.
 | `Game` | [[GameModel]] of the current game, or null | match phase, opponent online/offline/gone |
 | `MatchResult`, `FinishedGame` | result of the last match and its game, until `DismissMatchResult()` | result screen |
 | `Rooms`, `RoomId` | last `ROOMS` list, current room | lobby |
-| `DisconnectReason` | Czech text shown on the connect screen; null after `QUIT` | |
+| `DisconnectReason` | English text shown on the connect screen; null after `QUIT` | |
 | `ReconnectSecondsLeft`, `OpponentDeadline` | countdowns for [[Client UI]] banners | |
 | `ActionPending` | an action was sent and has no reply yet | blocks further actions |
-| `Notices`, `GameLog` | queues of Czech messages: toasts, and the game log beside the board | |
+| `Notices`, `GameLog` | queues of English messages: toasts, and the game log beside the board | |
 | `Revision` | bumped on every change, so the UI knows when to redraw | |
 
 ## Timers (spec §4.2, §4.3, §5.5)
@@ -36,7 +36,7 @@ run 70 s of reconnecting in milliseconds.
 |---|---|---|
 | `SilenceTimeout` | 15 s | no line from the server while `Online` → outage, `Reconnecting` |
 | `ReconnectEvery` | 2 s | a new attempt (new [[Connection]], `HELLO` with the same nick) |
-| `ReconnectGiveUp` | 70 s | then `Disconnected` with "Spojení se serverem bylo ztraceno." |
+| `ReconnectGiveUp` | 70 s | then `Disconnected` with "Lost connection to the server." |
 | `ConnectTimeout` + `HelloTimeout` | 5 s + 5 s | first connect: TCP, then waiting for `WELCOME` |
 | reconnect attempt | 2 s + 3 s | TCP, then `WELCOME`; a hung attempt is dropped and the next one starts |
 | `QuitLinger` | 2 s | after `QUIT`, how long to wait for `BYE QUIT` before closing |
@@ -65,7 +65,7 @@ notices the outage itself.
 
 | Message | Handling |
 |---|---|
-| `WELCOME lobby` | `Online`, lobby, `LIST`; after an outage that was in a game: notice "Hra mezitím skončila." |
+| `WELCOME lobby` | `Online`, lobby, `LIST`; after an outage that was in a game: notice "The game ended while you were disconnected." |
 | `WELCOME game <room> <seat>` | `Online`, new [[GameModel]]; the server resends the state (§4.4) |
 | `FAIL` to `HELLO` | `VERSION_MISMATCH`, `DATA_MISMATCH`, `SERVER_FULL` → `Disconnected` with a reason |
 | `BYE TIMEOUT` | treated as an outage → `Reconnecting` |
@@ -81,18 +81,18 @@ notices the outage itself.
 
 Anything else (unknown command, wrong field count, value out of range, a message that
 makes no sense in the current state) throws `ProtocolException`. `Poll` catches it,
-logs the line, closes the connection and goes `Disconnected` with "Server poslal neplatná
+logs the line, closes the connection and goes `Disconnected` with "The server sent invalid
 data." (spec §12.2). It does not reconnect: the same server would send the same data.
 
 ## Outage, step by step
 
 1. Silence for 15 s, the socket closes, or `BYE TIMEOUT` → `LoseConnection`: close the
    connection, forget pending requests and partial blocks, `Reconnecting`, notice
-   "Server je nedostupný, obnovuji spojení…".
+   "The server is unreachable. Reconnecting…".
 2. Every 2 s a new [[Connection]] and `HELLO` with the same nick. The game on screen
    stays as it was, and nothing can be sent.
 3. `WELCOME game` → a fresh [[GameModel]] filled from the resent `PLAYER`, `PICK_TURN`,
    `SNAPSHOT`, `OPTIONS`, `OFFER` (§4.4). `WELCOME lobby` → the game ended meanwhile
    (forfeit after 60 s).
 4. After 70 s without success → `Disconnected`. The player can also cancel at any time
-   (`Abandon()`, the "Zrušit" button).
+   (`Abandon()`, the "Cancel" button).

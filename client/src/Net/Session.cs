@@ -55,6 +55,9 @@ public sealed class Session
         _clock = clock ?? (() => watch.Elapsed.TotalSeconds);
     }
 
+    /// <summary>Hláška při výpadku serveru; pruh ve StatusOverlay k ní přidává odpočet.</summary>
+    public const string ReconnectingText = "The server is unreachable. Reconnecting…";
+
     // ---- Stav pro UI ----
 
     public Link Link { get; private set; } = Link.Disconnected;
@@ -127,16 +130,16 @@ public sealed class Session
     {
         portNumber = 0;
         host = host.Trim();
-        if (host.Length == 0) return "Zadejte adresu serveru.";
+        if (host.Length == 0) return "Enter a server address.";
         if (host.Length > 253 || host.Any(c => c <= ' ' || c > '~'))
-            return "Adresa serveru obsahuje nepovolené znaky.";
+            return "The server address contains invalid characters.";
         if (!System.Net.IPAddress.TryParse(host, out _)
             && !host.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
-            return "Adresa serveru není platná IP adresa ani jméno počítače.";
+            return "The server address is not a valid IP address or host name.";
         if (!int.TryParse(port.Trim(), out portNumber) || portNumber is < 1 or > 65535)
-            return "Port musí být celé číslo 1–65535.";
+            return "The port must be a number from 1 to 65535.";
         if (!Fields.IsNick(nick.Trim()))
-            return "Přezdívka musí mít 1–16 znaků z A–Z, a–z, 0–9, _ a -.";
+            return "The nickname must be 1–16 characters: A–Z, a–z, 0–9, _ or -.";
         return null;
     }
 
@@ -288,13 +291,13 @@ public sealed class Session
                 break;
 
             case Link.Connecting when _conn is not null && now - _attemptStarted > ConnectTimeout + HelloTimeout:
-                Fail("Server neodpověděl na přihlášení.");
+                Fail("The server did not respond to the login.");
                 break;
 
             case Link.Reconnecting:
                 if (now - _outageStarted > ReconnectGiveUp)
                 {
-                    Fail("Spojení se serverem bylo ztraceno.");
+                    Fail("Lost connection to the server.");
                 }
                 else if (_conn is not null && now - _attemptStarted > ReconnectConnectTimeout + ReconnectHelloTimeout)
                 {
@@ -338,13 +341,13 @@ public sealed class Session
             case NetConnectFailed f:
                 Log($"připojení selhalo: {f.Reason}");
                 _conn = null;
-                if (Link == Link.Connecting) Fail($"Nelze se připojit k serveru: {f.Reason}.");
+                if (Link == Link.Connecting) Fail($"Could not connect: {f.Reason}.");
                 // Při obnově se za chvíli zkusí znovu (Poll)
                 break;
 
             case NetClosed c:
                 Log($"spojení skončilo: {c.Reason}");
-                if (Link == Link.Connecting) Fail($"Server ukončil spojení: {c.Reason}.");
+                if (Link == Link.Connecting) Fail($"Could not log in: {c.Reason}.");
                 else if (Link == Link.Online) LoseConnection(now);
                 else _conn = null;
                 break;
@@ -380,14 +383,14 @@ public sealed class Session
         Link = Link.Reconnecting;
         _outageStarted = now;
         _nextAttempt = now + ReconnectEvery;
-        Notice("Server je nedostupný, obnovuji spojení…");
+        Notice(ReconnectingText);
         Changed();
     }
 
     private void InvalidData(string reason, string? line)
     {
         Log($"NEPLATNÁ DATA OD SERVERU: {reason}" + (line is null ? "" : $" (řádek: {line})"));
-        Fail("Server poslal neplatná data.");
+        Fail("The server sent invalid data.");
     }
 
     private void Fail(string reason)
@@ -457,7 +460,7 @@ public sealed class Session
                     bool gameLost = _wasInGame && Link == Link.Reconnecting;
                     EnterOnline();
                     EnterLobby();
-                    if (gameLost) Notice("Hra mezitím skončila.");
+                    if (gameLost) Notice("The game ended while you were disconnected.");
                 }
                 else if (m.Fields.Length == 3 && m.Fields[0] == "game")
                 {
@@ -469,7 +472,7 @@ public sealed class Session
                     Game = new GameModel(room, seat);
                     GameLog.Clear();
                     Place = Place.Game;
-                    Notice("Spojení obnoveno, pokračuje rozehraná hra.");
+                    Notice("Reconnected to your game.");
                 }
                 else throw new ProtocolException("neplatný WELCOME");
                 Changed();
@@ -480,9 +483,9 @@ public sealed class Session
                 if (m.Fields.Length == 0) throw new ProtocolException("FAIL bez kódu");
                 Fail(m.Fields[0] switch
                 {
-                    "VERSION_MISMATCH" => "Server používá jinou verzi protokolu.",
-                    "DATA_MISMATCH" => "Server má jiná herní data (jiná verze hry).",
-                    "SERVER_FULL" => "Server je plný.",
+                    "VERSION_MISMATCH" => "The server uses a different protocol version.",
+                    "DATA_MISMATCH" => "The server has different game data (another game version).",
+                    "SERVER_FULL" => "The server is full.",
                     _ => throw new ProtocolException($"neznámý kód odmítnutí HELLO {m.Fields[0]}"),
                 });
                 return;
@@ -529,7 +532,7 @@ public sealed class Session
         switch (Fields.OneOf(m.Fields[0], "QUIT", "PROTOCOL", "TIMEOUT", "REPLACED", "SHUTDOWN"))
         {
             case "QUIT":
-                Fail("Odhlášeno.");
+                Fail("Logged out.");
                 DisconnectReason = null;
                 break;
             case "TIMEOUT":
@@ -537,13 +540,13 @@ public sealed class Session
                 LoseConnection(_clock());
                 break;
             case "PROTOCOL":
-                Fail("Server ukončil spojení kvůli chybám v komunikaci.");
+                Fail("The server disconnected you because of protocol errors.");
                 break;
             case "REPLACED":
-                Fail("Přezdívka se připojila odjinud.");
+                Fail("Someone logged in with this nickname from another client.");
                 break;
             case "SHUTDOWN":
-                Fail("Server se vypnul.");
+                Fail("The server shut down.");
                 break;
         }
     }
@@ -588,7 +591,7 @@ public sealed class Session
                 ActionPending = false;
                 // Platný klient ERROR nedostane; jde o chybu klienta, ne serveru
                 Log($"server odmítl {request} jako chybný: {f[0]}");
-                Notice($"Server odmítl požadavek ({f[0]}).");
+                Notice($"The server rejected the request ({f[0]}).");
                 return;
 
             case "ROOMS":
@@ -639,7 +642,7 @@ public sealed class Session
                 if (Place != Place.Room || Game is null) throw new ProtocolException("OPPONENT_JOINED mimo čekající místnost");
                 Game.Players[1].Nick = Fields.Nick(f[0]);
                 Place = Place.Game;
-                Notice($"Přišel soupeř {f[0]}.");
+                Notice($"{f[0]} joined.");
                 return;
 
             case "MATCH_ENDED":
@@ -668,11 +671,11 @@ public sealed class Session
                 return;
             case "HERO_PICKED":
                 g.ApplyHeroPicked(m);
-                GameLog.Enqueue($"{g.NickOf(Fields.Seat(f[0]))} si vybral hrdinu {Catalog.HeroName(f[1])}.");
+                GameLog.Enqueue($"{g.NickOf(Fields.Seat(f[0]))} picked {Catalog.HeroName(f[1])}.");
                 return;
             case "ROUND_START":
                 g.ApplyRoundStart(m);
-                GameLog.Enqueue($"— Kolo {g.RoundNumber}, začíná {g.NickOf(g.Active)} —");
+                GameLog.Enqueue($"— Round {g.RoundNumber}, {g.NickOf(g.Active)} goes first —");
                 return;
             case "OFFER":
                 g.ApplyOffer(m);
@@ -716,27 +719,27 @@ public sealed class Session
                 // Akce nad zastaralým stavem (dvojklik); nový stav už je na cestě
                 return;
             case "PAUSED":
-                Notice("Hra je pozastavena, soupeř je nedostupný.");
+                Notice("The game is paused until your opponent reconnects.");
                 return;
             case "OFFER_CLOSED":
                 return;
             case "ROOM_LIMIT":
-                Notice("Na serveru je už nejvíc místností.");
+                Notice("The server has reached its room limit.");
                 return;
             case "NO_SUCH_ROOM":
-                Notice("Místnost už neexistuje.");
+                Notice("That room no longer exists.");
                 ListRooms();
                 return;
             case "ROOM_FULL":
-                Notice("Místnost je už plná.");
+                Notice("That room is full.");
                 ListRooms();
                 return;
             case "LOCAL_ONLY":
-                Notice("Server je spuštěn jen pro lokální hru.");
+                Notice("This server only runs local games.");
                 return;
             default:
                 Log($"neznámé odmítnutí {code} na {request}");
-                Notice($"Server odmítl požadavek ({code}).");
+                Notice($"The server rejected the request ({code}).");
                 return;
         }
     }
@@ -753,19 +756,19 @@ public sealed class Session
                 OpponentDeadline = now + Fields.Int(f[2], 0, 3600);
                 g.Opponent = OpponentState.Offline;
                 g.Players[g.OpponentSeat].Online = false;
-                Notice($"Soupeř {g.NickOf(g.OpponentSeat)} je nedostupný, hra je pozastavena.");
+                Notice($"{g.NickOf(g.OpponentSeat)} lost connection. The game is paused.");
                 break;
             case "online":
                 Fields.Count(f, 2, m.Command);
                 g.Opponent = OpponentState.Online;
                 g.Players[g.OpponentSeat].Online = true;
-                Notice($"Soupeř {g.NickOf(g.OpponentSeat)} je zpět, hra pokračuje.");
+                Notice($"{g.NickOf(g.OpponentSeat)} is back. The game continues.");
                 break;
             case "gone":
                 Fields.Count(f, 2, m.Command);
                 g.Opponent = OpponentState.Gone;
                 g.Players[g.OpponentSeat].Online = false;
-                Notice($"Soupeř {g.NickOf(g.OpponentSeat)} se nevrátil.");
+                Notice($"{g.NickOf(g.OpponentSeat)} did not reconnect.");
                 break;
             default:
                 throw new ProtocolException($"neplatný stav soupeře '{f[1]}'");

@@ -2,7 +2,7 @@
 
 Síťový klient hry Agon v Godotu 4 (C#). Vychází z lokální hry
 [agon-client](https://github.com/laadiim/agon-client): grafika plochy, žetony hrdinů a
-obrazovky jsou převzaté, ale pravidla hry klient nepočítá. Vše vyhodnocuje server
+obrazovky jsou převzaté (texty v UI jsou anglicky), ale pravidla hry klient nepočítá. Vše vyhodnocuje server
 (`../server`); klient zobrazuje stav, který server poslal, a nabízí jen tahy z bloku
 `OPTIONS`. Protokol: [`../shared/protocol.md`](../shared/protocol.md).
 
@@ -62,10 +62,10 @@ nový objekt `Connection`; události starého spojení se poznají a zahodí.
 rozsahy: pole na ploše, známá id, místo 0/1) a také to, zda dává smysl v aktuálním stavu
 (např. `HERO_PICKED` v lobby, `OPTIONS` pro hráče, který není na tahu, odpověď bez
 požadavku, klesající verze stavu). Při chybě klient zapíše řádek do logu, spojení ukončí,
-ukáže „Server poslal neplatná data“ a sám se znovu nepřipojuje (§12.2).
+ukáže „The server sent invalid data“ a sám se znovu nepřipojuje (§12.2).
 
 **Výpadky.** 15 s bez zprávy, pád spojení nebo `BYE TIMEOUT` → obnova: nový pokus každé 2 s
-se stejnou přezdívkou, pruh „Server je nedostupný, obnovuji spojení…“ s odpočtem. Po 70 s
+se stejnou přezdívkou, pruh „The server is unreachable. Reconnecting…“ s odpočtem. Po 70 s
 klient to vzdá a vrátí se na připojení. Výpadek soupeře (`OPPONENT_STATUS`) ukazuje pruh
 s odpočtem 60 s a tahy se do návratu neposílají.
 

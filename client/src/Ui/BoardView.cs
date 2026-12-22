@@ -145,7 +145,7 @@ public partial class BoardView : Node2D
             DrawArc(impact, HexLayout.Radius * 0.7f, 0, Mathf.Tau, 32, HexLayout.CollapseWarning, 2.5f, true);
         }
 
-        string text = preview.Fell ? $"{preview.Wound}  pád" : preview.Wound.ToString();
+        string text = preview.Fell ? $"{preview.Wound}  fall" : preview.Wound.ToString();
         var at = HexLayout.ToPixel(hex) + new Vector2(-40, -HexLayout.Radius * 0.15f);
         DrawString(ThemeDB.FallbackFont, at, text, HorizontalAlignment.Center, 80, 22, HexLayout.Ink);
     }

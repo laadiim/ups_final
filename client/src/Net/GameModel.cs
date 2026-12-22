@@ -112,7 +112,7 @@ public sealed class GameModel(int roomId, int mySeat)
 
     public bool MyTurn => HasSnapshot && Phase == MatchPhase.Playing && !RoundOver && Active == MySeat;
 
-    public string NickOf(int seat) => Players[seat].Nick.Length > 0 ? Players[seat].Nick : $"hráč {seat + 1}";
+    public string NickOf(int seat) => Players[seat].Nick.Length > 0 ? Players[seat].Nick : $"player {seat + 1}";
 
     private void CheckVersion(int v)
     {
@@ -355,7 +355,7 @@ public sealed class GameModel(int roomId, int mySeat)
             {
                 Fields.Count(a, 3, type);
                 int seat = Fields.Seat(a[0]), turn = Fields.Int(a[1], 0, 10000), mp = Fields.Int(a[2], 0, 100);
-                log.Add($"Tah {turn}: {Name(seat)}, {mp} b. pohybu.");
+                log.Add($"Turn {turn}: {Name(seat)}, move points: {mp}.");
                 return () =>
                 {
                     Active = seat;
@@ -382,7 +382,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 Fields.Count(a, 2, type);
                 int seat = Fields.Seat(a[0]);
                 bool heel = Fields.Bool(a[1]);
-                log.Add($"{Name(seat)} je v {(heel ? "Patě (dvojnásobné poškození)" : "Ichóru (žádné poškození)")}.");
+                log.Add($"{Name(seat)} is in {(heel ? "Heel (takes double damage)" : "Ichor (takes no damage)")}.");
                 return () => Heroes[seat].Parity = heel ? "heel" : "ichor";
             }
             case "stepped":
@@ -406,7 +406,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 var through = Fields.Hex(a[2], r);
                 var to = Fields.Hex(a[3], r);
                 int cost = Fields.Int(a[4], 0, 100);
-                log.Add($"{Name(seat)} prošel balvanem na {through}.");
+                log.Add($"{Name(seat)} moved through the boulder at {through}.");
                 return () =>
                 {
                     Heroes[seat].Position = to;
@@ -419,7 +419,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 int attacker = Fields.Seat(a[0]);
                 Fields.Seat(a[1]);
                 int raw = Fields.Int(a[2], 0, 1000);
-                log.Add($"{Name(attacker)} seká za {raw}.");
+                log.Add($"{Name(attacker)} slices for {raw}.");
                 return () => SlicesUsed++;
             }
             case "ability":
@@ -428,7 +428,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 int seat = Fields.Seat(a[0]);
                 string ability = Fields.AbilityId(a[1]);
                 Fields.Hex(a[2], r);
-                log.Add($"{Name(seat)} používá {Catalog.AbilityName(ability)}.");
+                log.Add($"{Name(seat)} uses {Catalog.AbilityName(ability)}.");
                 return () =>
                 {
                     AbilityUsed = true;
@@ -439,7 +439,7 @@ public sealed class GameModel(int roomId, int mySeat)
             {
                 Fields.Count(a, 1, type);
                 int seat = Fields.Seat(a[0]);
-                log.Add($"{Name(seat)} zkameněl, příští tah bez pohybu.");
+                log.Add($"{Name(seat)} is petrified and can't move next turn.");
                 return () => Heroes[seat].Petrified = true;
             }
             case "pushed":
@@ -449,7 +449,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 Fields.Hex(a[1], r);
                 var to = Fields.Hex(a[2], r);
                 int hexes = Fields.Int(a[3], 0, 100);
-                log.Add($"{Name(seat)} odhozen o {hexes}.");
+                log.Add($"{Name(seat)} is pushed {hexes} {(hexes == 1 ? "hex" : "hexes")}.");
                 return () => Heroes[seat].Position = to;
             }
             case "slammed":
@@ -460,8 +460,8 @@ public sealed class GameModel(int roomId, int mySeat)
                 var into = Fields.Hex(a[1], r + 1);
                 int dmg = Fields.Int(a[2], 0, 1000);
                 log.Add(into.Length > r
-                    ? $"{Name(seat)} narazil na okraj plochy za {dmg}."
-                    : $"{Name(seat)} narazil do překážky za {dmg}.");
+                    ? $"{Name(seat)} hits the board edge for {dmg}."
+                    : $"{Name(seat)} hits an obstacle for {dmg}.");
                 return () => { };
             }
             case "fell":
@@ -470,7 +470,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 int seat = Fields.Seat(a[0]);
                 Fields.Hex(a[1], r);
                 var landed = Fields.Hex(a[2], r);
-                log.Add($"{Name(seat)} spadl do propasti a dopadl na {landed}.");
+                log.Add($"{Name(seat)} falls into a chasm and lands on {landed}.");
                 return () => Heroes[seat].Position = landed;
             }
             case "damaged":
@@ -482,8 +482,8 @@ public sealed class GameModel(int roomId, int mySeat)
                 int wound = Fields.Int(a[3], 0, 1000);
                 int hpAfter = Fields.Int(a[4], -1000, 1000);
                 log.Add(wound == 0
-                    ? $"{Name(seat)} neutrpěl nic."
-                    : $"{Name(seat)} utrpěl {wound}, zbývá {Math.Max(hpAfter, 0)}.");
+                    ? $"{Name(seat)} takes no damage."
+                    : $"{Name(seat)} takes {wound} damage, {Math.Max(hpAfter, 0)} HP left.");
                 return () => Heroes[seat].Hp = hpAfter;
             }
             case "shrine_claimed":
@@ -491,7 +491,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 Fields.Count(a, 2, type);
                 int seat = Fields.Seat(a[0]);
                 var at = Fields.Hex(a[1], r);
-                log.Add($"{Name(seat)} získal svatyni.");
+                log.Add($"{Name(seat)} claimed the shrine.");
                 return () => Shrines[at] = seat;
             }
             case "ring_collapsed":
@@ -499,7 +499,7 @@ public sealed class GameModel(int roomId, int mySeat)
                 Fields.Count(a, 2, type);
                 int ring = Fields.Int(a[0], 0, r);
                 var hexes = Fields.HexList(a[1], r);
-                log.Add($"Okrajový prstenec {ring} se zřítil do moře.");
+                log.Add("The outer ring collapsed.");
                 return () =>
                 {
                     foreach (var h in hexes) Terrain[h] = 'c';
@@ -516,8 +516,8 @@ public sealed class GameModel(int roomId, int mySeat)
                 if ((winner is null) != (reason == "draw"))
                     throw new ProtocolException("round_ended: vítěz neodpovídá důvodu");
                 log.Add(winner is { } w
-                    ? $"Kolo vyhrál {NickOf(w)} ({(reason == "knockout" ? "knokaut" : "vypršel čas")})."
-                    : "Kolo skončilo remízou, bude se opakovat.");
+                    ? $"{NickOf(w)} won the round ({(reason == "knockout" ? "knockout" : "more HP at the turn limit")})."
+                    : "The round is a draw and will be replayed.");
                 return () => RoundOver = true;
             }
             default:
@@ -626,7 +626,7 @@ public sealed class GameModel(int roomId, int mySeat)
         Fields.Count(m.Fields, 2, m.Command);
         int seat = Fields.Seat(m.Fields[0]);
         string upgrade = Fields.UpgradeId(m.Fields[1]);
-        log.Add($"{NickOf(seat)} si vzal vylepšení {Catalog.UpgradeName(upgrade)}.");
+        log.Add($"{NickOf(seat)} took the upgrade {Catalog.UpgradeName(upgrade)}.");
         if (seat == OpponentSeat) OpponentChoosing = false;
     }
 

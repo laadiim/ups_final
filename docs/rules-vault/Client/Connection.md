@@ -32,7 +32,7 @@ whose `Source` is not the current connection.
 | `NetInvalid(reason)` | framing error; the connection closes itself |
 | `NetClosed(reason)` | the server closed the connection or a socket error |
 
-Reasons are short Czech texts ("server odmítl spojení", "vypršel čas na připojení", …)
+Reasons are short English texts ("connection refused", "timed out", …)
 shown to the player.
 
 ## Threads

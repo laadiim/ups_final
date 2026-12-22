@@ -7,7 +7,7 @@ tags:
 
 The Godot side of the [[Client]] (`client/src/Ui/`, namespace `Agon.Ui`). Every screen is
 built in code (no `.tscn` per screen; `scenes/Main.tscn` only holds `App`). All text is
-Czech. The screens only read [[Session]] and call its request methods; none of them
+English. The screens only read [[Session]] and call its request methods; none of them
 touches the network.
 
 ## Screens
@@ -17,9 +17,9 @@ game) and shows the screen that matches the session:
 
 | Session | Screen | What it does |
 |---|---|---|
-| `Link` is `Disconnected` or `Connecting` | `ConnectScreen` | address, port, nick; checked by `Session.ValidateInput` before connecting; remembered in `user://settings.cfg`; shows `DisconnectReason`; "Jak hrát" opens `HowToPlay` |
-| `Place.Lobby`, `Place.Room` | `LobbyScreen` | room list (`ROOMS`), "Vstoupit", "Založit místnost", "Obnovit", "Odhlásit se"; in a room: "čekáte na soupeře…" and "Opustit místnost" |
-| `Place.Game`, or `MatchResult` set | `GameScreen` | `HeroPick`, then `BoardView` + `HeroToken` ×2 + `Hud`; `MatchResultView` over the last board until "Zpět do lobby" |
+| `Link` is `Disconnected` or `Connecting` | `ConnectScreen` | address, port, nick; checked by `Session.ValidateInput` before connecting; remembered in `user://settings.cfg`; shows `DisconnectReason`; "How to play" opens `HowToPlay` |
+| `Place.Lobby`, `Place.Room` | `LobbyScreen` | room list (`ROOMS`), "Join", "Create room", "Refresh", "Log out"; in a room: "waiting for an opponent…" and "Leave room" |
+| `Place.Game`, or `MatchResult` set | `GameScreen` | `HeroPick`, then `BoardView` + `HeroToken` ×2 + `Hud`; `MatchResultView` over the last board until "Back to lobby" |
 
 `StatusOverlay` sits above every screen. While `Reconnecting`, the last lobby or game
 screen stays visible under the banner and nothing can be sent.
@@ -29,10 +29,10 @@ screen stays visible under the banner and nothing can be sent.
 | Requirement | Where |
 |---|---|
 | the board | `BoardView` from the first SNAPSHOT on (hero pick comes before it), also under the match result |
-| nicknames | `Hud` side panels (with "(vy)" for the player), the score line, the lobby header |
-| whose turn | `Hud` banner "Jste na tahu" / "Na tahu je X", plus the turn number and the collapse countdown |
-| server unreachable | `StatusOverlay` banner "Server je nedostupný, obnovuji spojení… (ještě N s)" with a "Zrušit" button |
-| opponent unreachable | `StatusOverlay` banner with the seconds left of the 60 s grace, then "se nevrátil"; "nedostupný" beside the nick in the side panel |
+| nicknames | `Hud` side panels (with "(you)" for the player), the score line, the lobby header |
+| whose turn | `Hud` banner "Your turn" / "X's turn", plus the turn number and the collapse countdown |
+| server unreachable | `StatusOverlay` banner "The server is unreachable. Reconnecting… (N s left)" with a "Cancel" button |
+| opponent unreachable | `StatusOverlay` banner with the seconds left of the 60 s grace, then "did not reconnect"; "offline" beside the nick in the side panel |
 
 Refusals and other `Notices` appear as toasts for 4.5 s.
 
@@ -43,8 +43,8 @@ Refusals and other `Notices` appear as toasts for 4.5 s.
   listed: steps, slices (with the server's `PREVIEW` as an arrow and the expected
   damage on hover), phases, and ability targets in ability mode.
 - Left click on a highlighted hex → `Step`, `PhaseThrough` or `Ability`. Right click or
-  the "Schopnost" toggle leaves ability mode. "Konec tahu" → `EndTurn`.
-- Upgrade offers are a panel of buttons → `Take`. "Opustit hru" asks first, because
+  the "ability" toggle leaves ability mode. "End turn" → `EndTurn`.
+- Upgrade offers are a panel of buttons → `Take`. "Leave game" asks first, because
   leaving is a forfeit.
 - Hex layout is pointy-top: `x = √3·size·(q + r/2)`, `y = 1.5·size·r`, size 40 px
   (`HexLayout.cs`, see [[Coordinates]]).

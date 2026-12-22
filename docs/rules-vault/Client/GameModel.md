@@ -37,7 +37,7 @@ derives is for display.
 ## Validation
 
 Every method throws `ProtocolException` on anything wrong; [[Session]] then disconnects
-with "Server poslal neplatná data." Beyond the field checks of `Fields.cs` (types,
+with "The server sent invalid data." Beyond the field checks of `Fields.cs` (types,
 ranges, hexes on the board, known hero/upgrade/ability ids, seat 0/1):
 
 - **SNAPSHOT** must have its lines in the spec order: `MATCH`, `PLAYER` ×2 (seat 0 then
@@ -65,8 +65,8 @@ ranges, hexes on the board, known hero/upgrade/ability ids, seat 0/1):
 ## Applying events
 
 Events carry absolute values where possible ([[Events]]), so applying them is mostly
-"set to". Each event also produces a Czech line for the game log ("X šlápl na …",
-"Y dostal 3 poškození…"). A few things are derived for display between snapshots:
+"set to". Each event also produces an English line for the game log ("X slices for 1.",
+"Y takes 3 damage, 7 HP left."). A few things are derived for display between snapshots:
 
 - `turn_began`: sets turn, active seat and MP; decrements the active hero's cooldown,
   clears petrified, and recomputes `TurnsUntilCollapse` with `Catalog.TurnsUntilCollapse`.

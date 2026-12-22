@@ -35,7 +35,7 @@ internal static class Bots
             {
                 b.Session.Poll();
                 while (b.Session.Notices.TryDequeue(out var n))
-                    if (n.StartsWith("Server odmítl")) b.Problems.Add(n);
+                    if (n.StartsWith("The server rejected")) b.Problems.Add(n);
                 b.Session.GameLog.Clear();
                 if (b.Session.Link == Link.Disconnected)
                 {

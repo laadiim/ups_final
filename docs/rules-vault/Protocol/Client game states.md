@@ -51,6 +51,6 @@ stateDiagram-v2
 - Inside **Round** the turns follow [[Turn states]].
 - A draw is replayed with no limit — see [[Known gaps]].
 - The client goes to **Lobby** at once on `MATCH_ENDED` (and sends `LIST`), but keeps
-  showing the result over the last board until the player clicks "Zpět do lobby". After
+  showing the result over the last board until the player clicks "Back to lobby". After
   `LEFT` in a game it is already in the lobby and still accepts the `MATCH_ENDED …
   forfeit` that follows, to show the result ([[Session]]).

@@ -31,31 +31,31 @@ public partial class ConnectScreen : Control, IScreen
 
         var column = Ui.Column(12);
         column.AddChild(Ui.Label("AGON", 72, Ui.Heading));
-        column.AddChild(Ui.Label("Hrdinové šestiúhelníkového pole", 20, Ui.Quiet));
+        column.AddChild(Ui.Label("Online two-player hex duel", 20, Ui.Quiet));
         column.AddChild(Ui.Gap(20));
 
         // Volby z příkazové řádky mají přednost před uloženými hodnotami
-        _host = Ui.Input(Args.Host ?? (string)settings.GetValue("server", "host", "127.0.0.1"), "adresa serveru", 253);
+        _host = Ui.Input(Args.Host ?? (string)settings.GetValue("server", "host", "127.0.0.1"), "server address", 253);
         _port = Ui.Input(Args.Port ?? (string)settings.GetValue("server", "port", Catalog.DefaultPort.ToString()), "port", 5);
-        _nick = Ui.Input(Args.Nick ?? (string)settings.GetValue("player", "nick", ""), "přezdívka", Fields.NickMaxLength);
+        _nick = Ui.Input(Args.Nick ?? (string)settings.GetValue("player", "nick", ""), "nickname", Fields.NickMaxLength);
         column.AddChild(Field("Server", _host));
         column.AddChild(Field("Port", _port));
-        column.AddChild(Field("Přezdívka", _nick));
+        column.AddChild(Field("Nickname", _nick));
         foreach (var edit in new[] { _host, _port, _nick }) edit.TextSubmitted += _ => OnConnect();
 
         _message = Ui.Label("", 16, Ui.Warning, wrap: true);
         _message.CustomMinimumSize = new Vector2(440, 0);
         column.AddChild(_message);
 
-        _connect = Ui.Button("Připojit");
+        _connect = Ui.Button("Connect");
         _connect.Pressed += OnConnect;
         column.AddChild(_connect);
 
-        var rules = Ui.Button("Jak hrát");
+        var rules = Ui.Button("How to play");
         rules.Pressed += ShowRules;
         column.AddChild(rules);
 
-        var quit = Ui.Button("Konec");
+        var quit = Ui.Button("Quit");
         quit.Pressed += () => GetTree().Quit();
         column.AddChild(quit);
 
@@ -79,10 +79,10 @@ public partial class ConnectScreen : Control, IScreen
     {
         bool connecting = Session.Link == Link.Connecting;
         _connect.Disabled = connecting;
-        _connect.Text = connecting ? "Připojuji…" : "Připojit";
+        _connect.Text = connecting ? "Connecting…" : "Connect";
         _message.AddThemeColorOverride("font_color", connecting ? Ui.Quiet : Ui.Warning);
         _message.Text = connecting
-            ? $"Připojuji se k {Session.Host}:{Session.Port}…"
+            ? $"Connecting to {Session.Host}:{Session.Port}…"
             : Session.DisconnectReason ?? "";
     }
 

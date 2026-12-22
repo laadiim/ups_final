@@ -33,7 +33,7 @@ client/src/Net/   no Godot types; compiled into client/tests/ too
   Connection.cs   one TCP connection, two threads, events into a queue
   GameModel.cs    state of one game
   Session.cs      everything else the UI needs
-  Catalog.cs      Czech names and texts of heroes and upgrades, a few rule constants
+  Catalog.cs      English names and texts of heroes and upgrades, a few rule constants
 client/src/Ui/    Godot nodes: App, ConnectScreen, LobbyScreen, GameScreen (BoardView,
                   HeroToken, Hud, HeroPick, MatchResultView), StatusOverlay, HowToPlay,
                   Autoplay, CommandLine
@@ -72,7 +72,7 @@ graph LR
   `StreamPeerTCP` or ENet), messages parsed by hand, no JSON.
 - **Everything from the server is checked**, both format and whether it makes sense now
   (see [[GameModel]] and [[Session]]). Invalid data closes the connection with
-  "Server poslal neplatná data." and does **not** reconnect (spec §12.2).
+  "The server sent invalid data." and does **not** reconnect (spec §12.2).
 - **Display-only constants.** Between snapshots the client counts a few things down
   itself, for display only: the ability cooldown (from the hero's cooldown in the last
   SNAPSHOT) and the turns until the next ring collapses. The latter uses the collapse

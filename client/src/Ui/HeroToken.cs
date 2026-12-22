@@ -50,11 +50,11 @@ public partial class HeroToken : Node2D
 
         string? state = _hero.Parity switch
         {
-            "heel" => "Pata",
-            "ichor" => "Ichór",
+            "heel" => "Heel",
+            "ichor" => "Ichor",
             _ => null,
         };
-        if (_hero.Petrified) state = state is null ? "zkamenělý" : $"{state}, zkamenělý";
+        if (_hero.Petrified) state = state is null ? "petrified" : $"{state}, petrified";
         if (state is not null)
             DrawString(font, new Vector2(-50f, r + 40f), state, HorizontalAlignment.Center, 100f, 13,
                 _hero.Parity == "ichor" ? HexLayout.Accent2 : HexLayout.CollapseWarning);

@@ -293,8 +293,8 @@ S→soupeř: OPPONENT_STATUS <seat> offline <zbývající_sekundy:int>
 
 **Chování klienta při výpadku serveru.** Když klient ztratí spojení, **sám a bez zásahu
 hráče** se pokouší znovu připojit (`HELLO` se stejnou přezdívkou) každé **2 s**. Po celou
-dobu viditelně zobrazuje „Server je nedostupný, obnovuji spojení…“ a hráč nemusí nic dělat.
-Když se do **70 s** nepřipojí, klient zobrazí „Spojení se serverem bylo ztraceno“
+dobu viditelně zobrazuje „The server is unreachable. Reconnecting…“ a hráč nemusí nic dělat.
+Když se do **70 s** nepřipojí, klient zobrazí „Lost connection to the server“
 a vrátí se na obrazovku připojení.
 
 ### 4.4 Obnovení stavu po připojení
@@ -487,12 +487,12 @@ stateDiagram-v2
 
 - **Pripojeno** obsahuje automat z §5.3.
 - **Obnovovani** probíhá bez zásahu hráče. Klient po celou dobu viditelně ukazuje
-  „Server je nedostupný, obnovuji spojení…“ a hráč nemůže hrát. Po `WELCOME game`
+  „The server is unreachable. Reconnecting…“ a hráč nemůže hrát. Po `WELCOME game`
   dostane klient obnovený stav (§4.4); po `WELCOME lobby` hra mezitím skončila.
 - Klient čeká 70 s, déle než serverových 60 s: server začne lhůtu počítat až ve chvíli,
   kdy výpadek sám zjistí.
-- Přechody do **Odpojeno** kromě `QUIT` zobrazí důvod: „Spojení se serverem bylo
-  ztraceno“, „Server poslal neplatná data“ (§12.2), „Přezdívka se připojila odjinud“
+- Přechody do **Odpojeno** kromě `QUIT` zobrazí důvod: „Lost connection to
+  the server“, „The server sent invalid data“ (§12.2), „Someone logged in with this nickname from another client“
   (`BYE REPLACED`) a podobně. Klient se pak vrátí na obrazovku připojení a sám se
   znovu nepřipojuje.
 
@@ -774,7 +774,7 @@ Při **jakékoli** neplatné zprávě klient:
 
 1. zapíše ji do logu,
 2. ukončí spojení,
-3. zobrazí „Server poslal neplatná data“ a vrátí se na obrazovku připojení.
+3. zobrazí „The server sent invalid data“ a vrátí se na obrazovku připojení.
 
 Automaticky se v tom případě znovu **nepřipojuje**, protože by to vedlo jen k opakování
 téže chyby.

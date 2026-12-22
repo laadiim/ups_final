@@ -138,25 +138,25 @@ public partial class HeroPick : CanvasLayer
 
         if (Model.Players[Model.OpponentSeat].Nick.Length == 0)
         {
-            _header.Text = "Čekání na soupeře…";
+            _header.Text = "Waiting for an opponent…";
             _sub.Text = "";
         }
         else if (Model.PickSeat == me)
         {
-            _header.Text = "Vyberte svého hrdinu";
+            _header.Text = "Choose your hero";
             _header.AddThemeColorOverride("font_color", Ui.PlayerText(me));
-            _sub.Text = (me == 0 ? "Vybíráte první a zahájíte první kolo." : "Vybíráte druhý; stejného hrdinu jako soupeř mít nelze.")
+            _sub.Text = (me == 0 ? "You pick first and start the first round." : "You pick second. You can't pick the same hero as your opponent.")
                         + (picks.Length > 0 ? $"\n{picks}" : "");
         }
         else if (Model.PickSeat is { } other)
         {
-            _header.Text = $"Vybírá {Model.NickOf(other)}…";
+            _header.Text = $"{Model.NickOf(other)} is choosing…";
             _header.AddThemeColorOverride("font_color", Ui.PlayerText(other));
-            _sub.Text = $"Hrajete proti {opponent}." + (picks.Length > 0 ? $"\n{picks}" : "");
+            _sub.Text = $"You are playing against {opponent}." + (picks.Length > 0 ? $"\n{picks}" : "");
         }
         else
         {
-            _header.Text = "Kolo začíná…";
+            _header.Text = "Starting the round…";
             _sub.Text = picks;
         }
 
@@ -174,16 +174,15 @@ public partial class HeroPick : CanvasLayer
         var body = Ui.Column(6);
         body.CustomMinimumSize = new Vector2(270, 0);
         body.AddChild(Ui.Label(hero.Name, 26, Ui.Text, HorizontalAlignment.Left));
-        body.AddChild(Ui.Label(hero.Epithet, 15, Ui.Quiet, HorizontalAlignment.Left));
         body.AddChild(Ui.Label(hero.Archetype, 13, Ui.Quiet with { A = 0.7f }, HorizontalAlignment.Left));
         body.AddChild(new HSeparator());
-        body.AddChild(Ui.Label($"Pasivní · {hero.PassiveName}", 15, Ui.Heading, HorizontalAlignment.Left, wrap: true));
+        body.AddChild(Ui.Label($"Passive · {hero.PassiveName}", 15, Ui.Heading, HorizontalAlignment.Left, wrap: true));
         body.AddChild(Ui.Label(hero.PassiveText, 14, Ui.Text with { A = 0.85f }, HorizontalAlignment.Left, wrap: true));
-        body.AddChild(Ui.Label($"Schopnost · {hero.AbilityName}", 15, Ui.Heading, HorizontalAlignment.Left, wrap: true));
+        body.AddChild(Ui.Label($"Ability · {hero.AbilityName}", 15, Ui.Heading, HorizontalAlignment.Left, wrap: true));
         body.AddChild(Ui.Label(hero.AbilityText, 14, Ui.Text with { A = 0.85f }, HorizontalAlignment.Left, wrap: true));
         body.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 8) });
 
-        var pick = Ui.Button($"Vybrat: {hero.Name}", 260);
+        var pick = Ui.Button($"Pick {hero.Name}", 260);
         pick.Disabled = !canPick;
         string id = hero.Id;
         pick.Pressed += () => Session.Pick(id);
@@ -210,14 +209,14 @@ public partial class MatchResultView : CanvasLayer
 
         var column = Ui.Column(12);
         column.CustomMinimumSize = new Vector2(440, 0);
-        column.AddChild(Ui.Label(won ? "Vítězství!" : "Porážka", 40, Ui.PlayerText(r.Winner)));
-        column.AddChild(Ui.Label($"Zápas vyhrál {r.Nicks[r.Winner]}", 22, Ui.Text));
+        column.AddChild(Ui.Label(won ? "You won" : "You lost", 40, Ui.PlayerText(r.Winner)));
+        column.AddChild(Ui.Label($"{r.Nicks[r.Winner]} won the match", 22, Ui.Text));
         column.AddChild(Ui.Label($"{r.Nicks[0]} {r.Wins0} : {r.Wins1} {r.Nicks[1]}", 20, Ui.Text));
         if (r.Reason == "forfeit")
-            column.AddChild(Ui.Label(won ? "Soupeř hru vzdal nebo se nevrátil." : "Kontumační prohra.", 16, Ui.Quiet));
+            column.AddChild(Ui.Label(won ? "Your opponent left or did not reconnect." : "You forfeited the match.", 16, Ui.Quiet));
         column.AddChild(Ui.Gap(12));
 
-        var back = Ui.Button("Zpět do lobby");
+        var back = Ui.Button("Back to lobby");
         back.Pressed += () => Session.DismissMatchResult();
         column.AddChild(back);
 

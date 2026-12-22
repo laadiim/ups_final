@@ -142,7 +142,7 @@ public sealed class Connection
             {
                 var task = socket.ConnectAsync(new IPEndPoint(address, port));
                 if (task.Wait(left) && socket.Connected) return socket;
-                last = new TimeoutException("vypršel čas na připojení");
+                last = new TimeoutException("timed out");
             }
             catch (AggregateException e)
             {
@@ -154,14 +154,14 @@ public sealed class Connection
             }
             socket.Close();
         }
-        throw last ?? new TimeoutException("vypršel čas na připojení");
+        throw last ?? new TimeoutException("timed out");
     }
 
     private void ReadLoop(Socket socket)
     {
         var framer = new LineFramer();
         var buffer = new byte[4096];
-        string reason = "server ukončil spojení";
+        string reason = "the server closed the connection";
         try
         {
             while (true)
@@ -215,14 +215,14 @@ public sealed class Connection
 
     private static string Describe(Exception e) => e switch
     {
-        SocketException { SocketErrorCode: SocketError.ConnectionRefused } => "server odmítl spojení",
-        SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => "adresu serveru nelze najít",
-        SocketException { SocketErrorCode: SocketError.TimedOut } => "vypršel čas na připojení",
-        SocketException { SocketErrorCode: SocketError.ConnectionReset } => "spojení bylo přerušeno",
-        SocketException { SocketErrorCode: SocketError.NetworkUnreachable or SocketError.HostUnreachable } => "síť je nedostupná",
-        SocketException s => $"chyba sítě ({s.SocketErrorCode})",
-        TimeoutException => "vypršel čas na připojení",
-        ObjectDisposedException => "spojení bylo zavřeno",
+        SocketException { SocketErrorCode: SocketError.ConnectionRefused } => "connection refused",
+        SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => "server address not found",
+        SocketException { SocketErrorCode: SocketError.TimedOut } => "timed out",
+        SocketException { SocketErrorCode: SocketError.ConnectionReset } => "connection reset",
+        SocketException { SocketErrorCode: SocketError.NetworkUnreachable or SocketError.HostUnreachable } => "network unreachable",
+        SocketException s => $"network error ({s.SocketErrorCode})",
+        TimeoutException => "timed out",
+        ObjectDisposedException => "connection closed",
         _ => e.Message,
     };
 }

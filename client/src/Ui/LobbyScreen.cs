@@ -41,15 +41,15 @@ public partial class LobbyScreen : Control, IScreen
         _rooms.ItemSelected += _ => SyncButtons();
         _rooms.ItemActivated += _ => OnJoin();
         lobby.AddChild(_rooms);
-        _empty = Ui.Label("Žádné místnosti. Založte novou a počkejte na soupeře.", 15, Ui.Quiet);
+        _empty = Ui.Label("No rooms yet. Create one and wait for an opponent.", 15, Ui.Quiet);
         lobby.AddChild(_empty);
 
         var buttons = Ui.Row(10);
-        _join = Ui.Button("Vstoupit", 170);
+        _join = Ui.Button("Join", 170);
         _join.Pressed += OnJoin;
-        _create = Ui.Button("Založit místnost", 200);
+        _create = Ui.Button("Create room", 200);
         _create.Pressed += () => Session.CreateRoom();
-        _refresh = Ui.Button("Obnovit", 150);
+        _refresh = Ui.Button("Refresh", 150);
         _refresh.Pressed += () => Session.ListRooms();
         buttons.AddChild(_join);
         buttons.AddChild(_create);
@@ -63,16 +63,16 @@ public partial class LobbyScreen : Control, IScreen
         _waitingText = Ui.Label("", 22, Ui.Text);
         waiting.AddChild(Ui.Gap(40));
         waiting.AddChild(_waitingText);
-        waiting.AddChild(Ui.Label("Hra začne, jakmile se připojí druhý hráč.", 16, Ui.Quiet));
+        waiting.AddChild(Ui.Label("The game starts when a second player joins.", 16, Ui.Quiet));
         waiting.AddChild(Ui.Gap(20));
-        var leave = Ui.Button("Opustit místnost");
+        var leave = Ui.Button("Leave room");
         leave.Pressed += () => Session.Leave();
         waiting.AddChild(leave);
         _waiting = waiting;
         column.AddChild(waiting);
 
         column.AddChild(Ui.Gap(16));
-        var logout = Ui.Button("Odhlásit se");
+        var logout = Ui.Button("Log out");
         logout.Pressed += () => Session.Quit();
         column.AddChild(logout);
 
@@ -85,8 +85,8 @@ public partial class LobbyScreen : Control, IScreen
         bool waiting = Session.Place == Place.Room;
         _lobby.Visible = !waiting;
         _waiting.Visible = waiting;
-        _who.Text = $"Přihlášen jako {Session.Nick} na {Session.Host}:{Session.Port}";
-        _waitingText.Text = $"Místnost {Session.RoomId}: čekáte na soupeře…";
+        _who.Text = $"Logged in as {Session.Nick} on {Session.Host}:{Session.Port}";
+        _waitingText.Text = $"Room {Session.RoomId}: waiting for an opponent…";
 
         // Seznam se přestaví jen při změně, ať se neztrácí výběr
         if (!_shown.SequenceEqual(Session.Rooms))
@@ -96,8 +96,8 @@ public partial class LobbyScreen : Control, IScreen
             _shown.Clear();
             foreach (var room in Session.Rooms)
             {
-                string state = room.Waiting ? "čeká na soupeře" : "hraje se";
-                int index = _rooms.AddItem($"Místnost {room.Id}   ·   {room.Creator}   ·   {state} ({room.Players}/2)");
+                string state = room.Waiting ? "waiting" : "in game";
+                int index = _rooms.AddItem($"Room {room.Id}   ·   {room.Creator}   ·   {state} ({room.Players}/2)");
                 _rooms.SetItemDisabled(index, !room.Waiting);
                 _shown.Add(room);
                 if (room.Id == selected) _rooms.Select(index);

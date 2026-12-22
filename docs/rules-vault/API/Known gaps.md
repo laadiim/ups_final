@@ -37,7 +37,7 @@ Things to know before building on the API, as of the current `server/src/rules`.
 Everything the assignment does require of the server is covered by [[Server testing]].
 
 ## Client
-- **Data duplicated in the client:** hero and upgrade names and texts (Czech) and the
+- **Data duplicated in the client:** hero and upgrade names and texts (English) and the
   ring-collapse constants live in `client/src/Net/Catalog.cs` until `shared/data` has a
   format. If [[RulesConfig]] changes, the collapse countdown in the HUD is wrong until
   the next SNAPSHOT; nothing the client sends depends on it ([[GameModel]]).

@@ -345,7 +345,7 @@ internal static class Program
         junk[0] = 0x01;
         server.Write(junk);
         Pump(s, () => s.Link == Link.Disconnected);
-        Check(s.DisconnectReason == "Server poslal neplatná data.", s.DisconnectReason ?? "bez důvodu");
+        Check(s.DisconnectReason == "The server sent invalid data.", s.DisconnectReason ?? "bez důvodu");
     }
 
     private static void FakeWrongState()
@@ -356,7 +356,7 @@ internal static class Program
         server.ReadLine(s);
         server.Write("ROOMS -\nHERO_PICKED 0 achilles\n");
         Pump(s, () => s.Link == Link.Disconnected);
-        Check(s.DisconnectReason == "Server poslal neplatná data.", "HERO_PICKED v lobby");
+        Check(s.DisconnectReason == "The server sent invalid data.", "HERO_PICKED v lobby");
     }
 
     private static void FakeReconnect()
@@ -373,7 +373,7 @@ internal static class Program
         Check(server.ReadLine(s) == $"HELLO 1 {Catalog.DataHash} tester", "HELLO při obnově");
         server.Write("WELCOME lobby\n");
         Pump(s, () => s.Link == Link.Online);
-        Check(s.Place == Place.Lobby && s.Notices.Contains("Hra mezitím skončila."), "hra skončila");
+        Check(s.Place == Place.Lobby && s.Notices.Contains("The game ended while you were disconnected."), "hra skončila");
     }
 
     private static void FakeSilence()
@@ -401,7 +401,7 @@ internal static class Program
             Thread.Sleep(20);
             s.Poll();
         }
-        Check(s.Link == Link.Disconnected && s.DisconnectReason == "Spojení se serverem bylo ztraceno.",
+        Check(s.Link == Link.Disconnected && s.DisconnectReason == "Lost connection to the server.",
             s.DisconnectReason ?? s.Link.ToString());
     }
 }

@@ -32,7 +32,7 @@ public partial class StatusOverlay : CanvasLayer
         _bannerText = Ui.Label("", 18, Ui.Text, wrap: true);
         _bannerText.CustomMinimumSize = new Vector2(400, 0);
         row.AddChild(_bannerText);
-        _cancel = new Button { Text = "Zrušit" };
+        _cancel = new Button { Text = "Cancel" };
         _cancel.Pressed += () => Session.Abandon();
         row.AddChild(_cancel);
 
@@ -62,7 +62,7 @@ public partial class StatusOverlay : CanvasLayer
 
         if (Session.Link == Link.Reconnecting)
         {
-            text = $"Server je nedostupný, obnovuji spojení… (ještě {Mathf.CeilToInt(Session.ReconnectSecondsLeft)} s)";
+            text = $"{Session.ReconnectingText} ({Mathf.CeilToInt(Session.ReconnectSecondsLeft)} s left)";
             cancel = true;
         }
         else if (Session is { Link: Link.Online, Place: Place.Game, Game: { } g })
@@ -71,9 +71,9 @@ public partial class StatusOverlay : CanvasLayer
             text = g.Opponent switch
             {
                 OpponentState.Offline =>
-                    $"Soupeř {nick} je nedostupný, hra je pozastavena. Čeká se na něj ještě "
+                    $"{nick} lost connection. The game is paused. Time left to reconnect: "
                     + $"{Mathf.Max(0, Mathf.CeilToInt(Session.OpponentDeadline - Session.Now))} s.",
-                OpponentState.Gone => $"Soupeř {nick} se nevrátil, zápas končí.",
+                OpponentState.Gone => $"{nick} did not reconnect. The match is over.",
                 _ => null,
             };
         }
@@ -89,7 +89,7 @@ public partial class StatusOverlay : CanvasLayer
         while (Session.Notices.TryDequeue(out var notice))
         {
             // Hlášku o výpadku serveru už ukazuje pruh
-            if (notice.StartsWith("Server je nedostupný")) continue;
+            if (notice == Session.ReconnectingText) continue;
             var label = Ui.Label(notice, 16, Ui.Text, wrap: true);
             var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             var box = Ui.Box(Ui.PanelFill with { A = 0.94f }, Ui.Quiet with { A = 0.5f });

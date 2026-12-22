@@ -34,11 +34,11 @@ godot --path client -- --nick b --autoplay --matches 2 --screenshots /tmp/b
 | EVENTS and OPTIONS · OPTIONS off the board · slam into the board edge | events applied, options checked, the `slammed` exception |
 | user input | `Session.ValidateInput`: address, port 1–65535, nick |
 | fake server: login and lobby | handshake, `LIST` / `ROOMS`, `JOIN` / `JOINED`, then `PICK_TURN` puts it in hero select |
-| fake server: random data | random bytes → `Disconnected`, "Server poslal neplatná data.", no reconnect |
+| fake server: random data | random bytes → `Disconnected`, "The server sent invalid data.", no reconnect |
 | fake server: message in the wrong state | `HERO_PICKED` in the lobby → same |
 | fake server: outage and reconnect | dropped socket → `Reconnecting` → `HELLO` again → `WELCOME game` |
 | fake server: 15 s of silence | → `Reconnecting` |
-| fake server: cannot connect for 70 s | → `Disconnected` with "Spojení se serverem bylo ztraceno." |
+| fake server: cannot connect for 70 s | → `Disconnected` with "Lost connection to the server." |
 
 The fake servers are `TcpListener`s in the test process; the outage tests use the
 injectable clock, so they take milliseconds.

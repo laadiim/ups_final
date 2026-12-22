@@ -52,27 +52,27 @@ public partial class Hud : CanvasLayer
         _log.ClipText = true;
         _log.Modulate = new Color(1, 1, 1, 0.8f);
 
-        _endTurn = new Button { Text = "Konec tahu" };
+        _endTurn = new Button { Text = "End turn" };
         Anchor(_endTurn, new Vector2(1, 1), new Vector2(-146, -54), new Vector2(130, 38));
         _endTurn.Pressed += () => EndTurnPressed?.Invoke();
         AddChild(_endTurn);
 
-        _ability = new Button { Text = "Schopnost", ToggleMode = true };
+        _ability = new Button { Text = "Ability", ToggleMode = true };
         Anchor(_ability, new Vector2(1, 1), new Vector2(-388, -54), new Vector2(230, 38));
         _ability.Pressed += () => AbilityPressed?.Invoke();
         AddChild(_ability);
 
-        _leave = new Button { Text = "Opustit hru" };
+        _leave = new Button { Text = "Leave game" };
         Anchor(_leave, new Vector2(1, 0), new Vector2(-146, 12), new Vector2(130, 34));
         _leave.Pressed += () => _confirmLeave.PopupCentered();
         AddChild(_leave);
 
         _confirmLeave = new ConfirmationDialog
         {
-            Title = "Opustit hru",
-            DialogText = "Opuštění rozehrané hry je kontumační prohra. Opravdu odejít?",
-            OkButtonText = "Odejít",
-            CancelButtonText = "Zůstat",
+            Title = "Leave game",
+            DialogText = "If you leave now, you lose the match. Leave anyway?",
+            OkButtonText = "Leave",
+            CancelButtonText = "Stay",
         };
         _confirmLeave.Confirmed += () => Session.Leave();
         AddChild(_confirmLeave);
@@ -136,25 +136,25 @@ public partial class Hud : CanvasLayer
 
         string collapse = m.TurnsUntilCollapse switch
         {
-            null => "břeh už se nezřítí",
-            0 => "břeh se zřítí na konci tohoto tahu",
-            1 => "břeh se zřítí na konci příštího tahu",
-            var t => $"břeh se zřítí za {t} tahů",
+            null => "no more collapses",
+            0 => "collapse after this turn",
+            1 => "collapse after next turn",
+            var t => $"collapse in {t} turns",
         };
         _status.Text =
-            $"Kolo {m.RoundNumber}   ·   {m.NickOf(0)} {m.Wins[0]} : {m.Wins[1]} {m.NickOf(1)}   (do {m.WinsNeeded})\n"
-            + $"Tah {m.Turn} z {Catalog.DeadlineTurn}   ·   {collapse}";
+            $"Round {m.RoundNumber}   ·   {m.NickOf(0)} {m.Wins[0]} : {m.Wins[1]} {m.NickOf(1)}   (first to {m.WinsNeeded})\n"
+            + $"Turn {m.Turn} of {Catalog.DeadlineTurn}   ·   {collapse}";
 
         (string text, Color colour) banner = m switch
         {
-            { Phase: MatchPhase.Over } => ("Zápas skončil", Ui.Heading),
-            { RoundOver: true, LastRound: { Winner: null } } => ("Remíza – kolo se bude opakovat", Ui.Heading),
-            { RoundOver: true, LastRound: { Winner: { } w } } => ($"Kolo vyhrál {m.NickOf(w)}", Ui.PlayerText(w)),
-            { RoundOver: true } => ("Kolo skončilo", Ui.Heading),
-            _ when m.Active == m.MySeat => ("Jste na tahu", Ui.PlayerText(m.MySeat)),
-            _ => ($"Na tahu je {m.NickOf(m.Active)}", Ui.PlayerText(m.Active)),
+            { Phase: MatchPhase.Over } => ("Match over", Ui.Heading),
+            { RoundOver: true, LastRound: { Winner: null } } => ("Draw, the round will be replayed", Ui.Heading),
+            { RoundOver: true, LastRound: { Winner: { } w } } => ($"{m.NickOf(w)} won the round", Ui.PlayerText(w)),
+            { RoundOver: true } => ("Round over", Ui.Heading),
+            _ when m.Active == m.MySeat => ("Your turn", Ui.PlayerText(m.MySeat)),
+            _ => ($"{m.NickOf(m.Active)}'s turn", Ui.PlayerText(m.Active)),
         };
-        if (m.OpponentChoosing && m.Offers.Count == 0) banner = ("Soupeř vybírá vylepšení…", Ui.Quiet);
+        if (m.OpponentChoosing && m.Offers.Count == 0) banner = ("Opponent is choosing an upgrade…", Ui.Quiet);
         _turnBanner.Text = banner.text;
         _turnBanner.AddThemeColorOverride("font_color", banner.colour);
 
@@ -181,25 +181,25 @@ public partial class Hud : CanvasLayer
     {
         var hero = m.Heroes[seat];
         var player = m.Players[seat];
-        string who = m.NickOf(seat) + (seat == m.MySeat ? " (vy)" : "");
-        if (!player.Online) who += " – nedostupný";
+        string who = m.NickOf(seat) + (seat == m.MySeat ? " (you)" : "");
+        if (!player.Online) who += " (offline)";
 
         var lines = new List<string>
         {
             who,
-            $"{hero.Info.Name}, {hero.Info.Epithet}",
-            $"zdraví {Mathf.Max(hero.Hp, 0)}/{hero.MaxHp}",
+            hero.Info.Name,
+            $"HP {Mathf.Max(hero.Hp, 0)}/{hero.MaxHp}",
             m.Active == seat && !m.RoundOver
-                ? $"body pohybu {hero.Mp}   ·   seknutí {m.SlicesUsed}/{m.SliceCap}"
-                : $"body pohybu {hero.MpPerTurn} za tah",
+                ? $"move points {hero.Mp}   ·   slices {m.SlicesUsed}/{m.SliceCap}"
+                : $"move points {hero.MpPerTurn} per turn",
             hero.CooldownRemaining > 0
-                ? $"{hero.Info.AbilityName}: přebíjí se ({hero.CooldownRemaining})"
-                : $"{hero.Info.AbilityName}: připravena",
+                ? $"{hero.Info.AbilityName}: cooldown {hero.CooldownRemaining}"
+                : $"{hero.Info.AbilityName}: ready",
         };
-        if (hero.Parity is { } parity) lines.Add(parity == "heel" ? "parita: Pata" : "parita: Ichór");
-        if (hero.Petrified) lines.Add("zkamenělý: příští tah bez pohybu");
+        if (hero.Parity is { } parity) lines.Add(parity == "heel" ? "Heel: takes double damage" : "Ichor: takes no damage");
+        if (hero.Petrified) lines.Add("petrified: no movement next turn");
         if (hero.Upgrades.Count > 0)
-            lines.Add("vylepšení: " + string.Join(", ", hero.Upgrades.Select(Catalog.UpgradeName)));
+            lines.Add("upgrades: " + string.Join(", ", hero.Upgrades.Select(Catalog.UpgradeName)));
         return string.Join("\n", lines);
     }
 
@@ -224,11 +224,11 @@ public partial class Hud : CanvasLayer
 
         string reason = offer.Reason switch
         {
-            "shrine" => "Svatyně",
-            "round_won" => "Vyhrané kolo",
-            _ => "Prohrané kolo",
+            "shrine" => "Shrine",
+            "round_won" => "Round won",
+            _ => "Round lost",
         };
-        _offerTitle.Text = $"{reason}: vyberte vylepšení (zbývá {offer.Picks})";
+        _offerTitle.Text = $"{reason}: choose an upgrade ({offer.Picks} left)";
 
         foreach (var id in offer.Choices)
         {

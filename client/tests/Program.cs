@@ -137,7 +137,7 @@ internal static class Program
     private static readonly string[] Snapshot =
     [
         "SNAPSHOT_BEGIN 5",
-        "MATCH 1 0 0 3 playing",
+        "MATCH 1 0 0 2 playing",
         "PLAYER 0 alice online",
         "PLAYER 1 bob online",
         "BOARD 2 2 " + new string('.', 9) + "o" + new string('.', 9),

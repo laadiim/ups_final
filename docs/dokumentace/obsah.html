@@ -18,7 +18,7 @@
 </ul>
 
 <h1>Popis hry</h1>
-<p>Dva hráči si vyberou každý jednoho hrdinu a střídají se v tazích na ploše o poloměru 4 (61 polí). Zápas vyhrává, kdo první vyhraje <strong>3 kola</strong>. Kolo končí, když jeden z hrdinů přijde o všechny životy, nejpozději však po 24. tahu. Tehdy vyhrává hrdina s více životy; při shodě je remíza a kolo se opakuje na nové mapě.</p>
+<p>Dva hráči si vyberou každý jednoho hrdinu a střídají se v tazích na ploše o poloměru 4 (61 polí). Zápas vyhrává, kdo první vyhraje <strong>2 kola</strong>. Kolo končí, když jeden z hrdinů přijde o všechny životy, nejpozději však po 24. tahu. Tehdy vyhrává hrdina s více životy; při shodě je remíza a kolo se opakuje na nové mapě.</p>
 <h2>Pravidla ve zkratce</h2>
 <ul>
 <li><strong>Pohyb.</strong> Hrdina má základ 10 životů a 3 body pohybu na tah. Krok na volné pole stojí 1 bod, na suť 2 body. Balvany a Omfalos uprostřed plochy jsou neprůchozí. Hráč, který je v kole na tahu jako druhý, má v prvním tahu o bod pohybu víc.</li>
@@ -116,7 +116,7 @@
 <li>Kolo začíná zprávami <code>ROUND_START</code>, <code>SNAPSHOT</code> a <code>EVENTS</code>. Hráč na tahu dostane <code>OPTIONS</code>.</li>
 <li>Hráč pošle akci s verzí <code>v</code>. Server odpoví <code>OK</code>, oběma pošle <code>EVENTS</code> a tomu, kdo jedná dál, nové <code>OPTIONS</code>.</li>
 <li>Po události <code>round_ended</code> přijde <code>ROUND_RESULT</code>. Po remíze začíná hned nové kolo, jinak oba dostanou <code>OFFER</code>. Po uzavření obou nabídek následuje další kolo.</li>
-<li>Po třetí výhře nebo kontumaci přijde <code>MATCH_ENDED</code>, místnost zaniká a oba jsou v lobby.</li>
+<li>Po druhé výhře nebo kontumaci přijde <code>MATCH_ENDED</code>, místnost zaniká a oba jsou v lobby.</li>
 </ol>
 <p>Verzi <code>v</code> server zvýší při každé změně stavu hry. Akci s jinou než aktuální verzí odmítne s <code>FAIL STALE</code>, takže dvojklik nic nepokazí a není prohřeškem.</p>
 <h2>Neplatné zprávy</h2>

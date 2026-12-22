@@ -52,7 +52,7 @@ public partial class HowToPlay : Control
 
         return
             H("Goal")
-            + "Get the enemy hero to 0 HP to win a round. The first player to win 3 rounds wins the "
+            + "Get the enemy hero to 0 HP to win a round. The first player to win 2 rounds wins the "
             + "match. You play online against one other player: create a room or join one.\n\n"
 
             + H("Controls")

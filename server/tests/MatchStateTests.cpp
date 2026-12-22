@@ -39,16 +39,16 @@ void takeAllOffers(MatchState &match) {
         break;
 }
 
-void aMatchIsFirstToThreeRoundVictories() {
+void aMatchIsFirstToTwoRoundVictories() {
   MatchState match = newMatch();
-  for (int i = 0; i < 3; ++i) {
+  for (int i = 0; i < 2; ++i) {
     match.startRound();
     concede(match, 0);
     match.finishRound();
     takeAllOffers(match);
   }
-  check(match.isOver() && match.champion() == 0 && match.roundsWon()[0] == 3,
-        "a match is first to three round victories");
+  check(match.isOver() && match.champion() == 0 && match.roundsWon()[0] == 2,
+        "a match is first to two round victories");
 }
 
 void thePlayerWhoLostMovesFirst() {
@@ -120,7 +120,7 @@ void theKnockedOutPlayerIsOfferedMore() {
 
 void thereIsNoUpgradePhaseAfterTheLastRound() {
   MatchState match = newMatch();
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < 1; ++i) {
     match.startRound();
     concede(match, 0);
     match.finishRound();
@@ -229,7 +229,7 @@ void catalogs() {
 } // namespace
 
 void runMatchStateTests() {
-  aMatchIsFirstToThreeRoundVictories();
+  aMatchIsFirstToTwoRoundVictories();
   thePlayerWhoLostMovesFirst();
   upgradesCarryOverButHealthAndCooldownsDoNot();
   theKnockedOutPlayerIsOfferedMore();

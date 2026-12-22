@@ -43,8 +43,8 @@ struct RulesConfig {
   /// Turns between collapses
   int collapseEvery = 2;
 
-  /// Round victories needed to win the match
-  int roundWins = 3;
+  /// Round victories needed to win the match: best of three (the GDD has 3)
+  int roundWins = 2;
 
   /// Extra move point for whoever takes the second turn of a round (§7.4)
   int secondsStep = 1;

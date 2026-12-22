@@ -351,6 +351,45 @@ void testOutage() {
     }
 }
 
+void testQuitInGame() {
+    Duel d;
+    d.pickHeroes();
+    d.bob.read();
+
+    say(d.lobby, d.alice, "QUIT");
+    const auto a = d.alice.read();
+    check(a.size() == 1 && a[0] == "BYE QUIT" && d.alice.conn.closing,
+          "QUIT ve hře → odcházející dostane jen BYE QUIT");
+    check(has(d.bob.read(), "MATCH_ENDED 1 0 0 forfeit"), "QUIT ve hře → soupeř vyhrál kontumačně");
+    check(d.lobby.roomCount() == 0 && d.lobby.playerCount() == 1,
+          "po QUIT ve hře místnost i hráč zaniknou");
+    say(d.lobby, d.bob, "LIST");
+    check(first(d.bob.read()) == "ROOMS -", "soupeř je po QUIT zpátky v lobby");
+}
+
+/// Seznam místností se musí vejít do jednoho řádku (§1, §6)
+void testLongRoomList() {
+    Lobby lobby = makeLobby(100, 200);
+    std::vector<Client> clients(62);
+    for (std::size_t i = 0; i < 60; ++i) {
+        const std::string n = std::to_string(100 + i);
+        hello(lobby, clients[i], "dlouhy_nick__" + n);
+        say(lobby, clients[i], "CREATE");
+    }
+    // První místnost se hraje, musí tedy ustoupit čekajícím
+    hello(lobby, clients[60], "souper");
+    say(lobby, clients[60], "JOIN 1");
+    hello(lobby, clients[61], "divak");
+    clients[61].read();
+    say(lobby, clients[61], "LIST");
+    const std::string line = first(clients[61].read());
+    check(line.size() + 1 <= 1024 && line.size() > 950, "dlouhý ROOMS se vejde do 1024 B");
+    check(startsWith(line, "ROOMS 2,1,waiting,dlouhy_nick__101;"), "čekající místnosti jsou první");
+    check(line.find("playing") == std::string::npos, "hraná místnost ustoupí čekajícím");
+    check(line.size() > 16 && line.compare(line.size() - 16, 13, "dlouhy_nick__") == 0,
+          "poslední místnost v seznamu je celá");
+}
+
 void testTakeover() {
     Duel d;
     d.pickHeroes();
@@ -380,4 +419,6 @@ void runLobbyTests() {
     testPlayThrough();
     testOutage();
     testTakeover();
+    testQuitInGame();
+    testLongRoomList();
 }

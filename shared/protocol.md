@@ -313,7 +313,8 @@ K: QUIT
 S: BYE QUIT
 ```
 
-Server pak spojení ukončí. `QUIT` během hry je kontumační prohra. Zavření spojení bez
+Server pak spojení ukončí. `QUIT` během hry je kontumační prohra; `MATCH_ENDED` dostane jen
+soupeř, odcházejícímu přijde pouze `BYE QUIT`. Zavření spojení bez
 `QUIT` je výpadek (§4.3), ne odchod.
 
 ## 5. Stavy a návaznost zpráv
@@ -520,6 +521,9 @@ Požadavek, který v daném stavu není povolen, je `ERROR BAD_STATE`.
 
 - Položka `room` v seznamu `ROOMS` je `<room_id>,<počet_hráčů>,<stav>,<nick_zakladatele>`,
   kde stav je `waiting` nebo `playing`. Příklad: `ROOMS 3,1,waiting,laadim;5,2,playing,pepa`.
+- Čekající místnosti jsou v seznamu první, za nimi hrané, obojí podle `room_id`. Seznam je
+  jeden řádek (nejvýš 1024 B, §1). Místnosti, které se do něj nevejdou, server vynechá.
+  Vstoupit do nich přes `JOIN` lze i tak.
 - `room_id` je `int` od 1.
 - Zakladatel místnosti je hráč `0`, příchozí hráč `1`.
 - `FAIL ROOM_LIMIT`: na serveru je již maximální počet místností (§14).

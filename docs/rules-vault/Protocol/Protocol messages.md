@@ -38,7 +38,7 @@ Refusals: `FAIL` / `ERROR` codes in [[Error mapping]] and spec §12.3.
 | `WELCOME lobby` / `WELCOME game <room_id> <seat>` | player | login accepted; `game` = resuming (§4.1, §4.4) |
 | `BYE <reason>` | player | connection closing: `QUIT`, `PROTOCOL`, `TIMEOUT`, `REPLACED`, `SHUTDOWN` |
 | `PING` | player | keep-alive (§4.2) |
-| `ROOMS <list<room>>` | player | room = `<id>,<players>,waiting\|playing,<creator>` (§6) |
+| `ROOMS <list<room>>` | player | room = `<id>,<players>,waiting\|playing,<creator>`; waiting rooms first, rooms that do not fit in 1024 B are left out (§6) |
 | `JOINED <room_id> <seat>`, `LEFT` | player | entered / left a room (§6) |
 | `OPPONENT_JOINED <nick>` | creator | the room filled up (§6) |
 | `PLAYER <seat> <nick> online\|offline` | both | players in the room (§8, also in SNAPSHOT) |

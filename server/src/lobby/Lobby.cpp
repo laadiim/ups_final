@@ -202,15 +202,20 @@ void Lobby::handle(Player& p, const Message& m) {
 }
 
 void Lobby::list(Player& p) {
-    std::vector<std::string> items;
-    for (const auto& [id, room] : rooms_) {
-        if (room->finished()) continue;
-        items.push_back(std::to_string(id) + "," + std::to_string(room->playerCount()) + ","
-                        + (room->waiting() ? "waiting" : "playing") + ","
-                        + room->seat(0)->nick());
-    }
+    // Seznam je jediný řádek, takže se do něj všechny místnosti vejít nemusí (§6). Čekající
+    // jdou první: do hraných se vstoupit nedá, takže chybět mohou spíš ony.
+    constexpr std::size_t kMaxList = protocol::kMaxLine - std::string_view("ROOMS \n").size();
     std::string joined;
-    for (const std::string& item : items) joined += (joined.empty() ? "" : ";") + item;
+    for (const bool waiting : {true, false}) {
+        for (const auto& [id, room] : rooms_) {
+            if (room->finished() || room->waiting() != waiting) continue;
+            const std::string item = std::to_string(id) + "," + std::to_string(room->playerCount())
+                                     + "," + (waiting ? "waiting" : "playing") + ","
+                                     + room->seat(0)->nick();
+            if (joined.size() + 1 + item.size() > kMaxList) continue;
+            joined += (joined.empty() ? "" : ";") + item;
+        }
+    }
     p.send(Line("ROOMS") << (joined.empty() ? "-" : joined));
 }
 
@@ -250,16 +255,18 @@ void Lobby::leave(Player& p) {
 }
 
 void Lobby::quit(Player& p) {
+    // Přímá odpověď jde první; MATCH_ENDED pak dostane už jen soupeř
+    net::Connection* conn = p.conn;
+    conn->bye("QUIT");
+    conn->player = nullptr;
+    p.conn = nullptr; // bez spojení a bez hry → reap() hráče zruší
+
     if (Room* room = roomOf(p)) {
         if (room->waiting())
             closeWaitingRoom(*room);
         else
             room->forfeit(p);
     }
-    net::Connection* conn = p.conn;
-    conn->bye("QUIT");
-    conn->player = nullptr;
-    p.conn = nullptr; // bez spojení a bez hry → reap() hráče zruší
     log::info(p.nick() + " odešel");
 }
 

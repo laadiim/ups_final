@@ -1,0 +1,50 @@
+@page { size: A4; margin: 32mm 37mm 34mm 37mm;
+  @top-right { font: italic 10pt "Liberation Serif", serif; border-bottom: 1.2pt solid #bb8d0a;
+    width: 85mm; text-align: right; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 6mm; }
+  @bottom-right { content: counter(page); font: 10.5pt "Liberation Serif", serif; } }
+@page cover { margin: 0; counter-increment: page 0; @bottom-right { content: none } @top-right { content: none } }
+@page toc { @top-right { content: none; border: 0 } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 11.3pt/1.36 "Liberation Serif", "Times New Roman", serif; color: #000; }
+h1, h2, h3, .num, .cover { font-family: "Open Sans Condensed", "Open Sans", "Arial Narrow", sans-serif; }
+h1 { font-size: 30pt; line-height: 1.12; font-weight: 700; color: #bb8d0a; margin: 0; }
+h2 { font-size: 18.5pt; font-weight: 700; color: #bb8d0a; margin: 20pt 0 7pt; break-after: avoid; }
+h2 span { font-weight: 300; margin-right: 10pt; }
+h3 { font-size: 13pt; font-weight: 700; color: #bb8d0a; margin: 14pt 0 4pt; break-after: avoid; }
+p { margin: 0; text-align: justify; hyphens: auto; orphans: 2; widows: 2; }
+p + p { text-indent: 16pt; }
+ul, ol { margin: 7pt 0; padding-left: 26pt; } li { margin: 4pt 0; text-align: justify; hyphens: auto; }
+code, .code { font-family: "Liberation Mono", monospace; }
+code { font-size: .86em; }
+section { break-before: page; }
+.chap { display: flex; align-items: center; padding-top: 20mm; margin-bottom: 15mm; break-after: avoid; }
+.chap h1 { max-width: 96mm; }
+.chap .rule { flex: 1; border-top: 1.2pt solid #bb8d0a; margin-left: 12mm; }
+.chap .num { background: #bb8d0a; color: #fff; font-size: 44pt; line-height: 58pt; width: 76pt; text-align: center; font-weight: 700; }
+
+.cover { page: cover; position: relative; width: 210mm; height: 296.5mm; overflow: hidden; }
+.cover .digits { position: absolute; inset: 0; width: 210mm; }
+.cover div { position: absolute; }
+.cover .org { left: 37mm; top: 36mm; color: #d3a20f; font-weight: 700; font-size: 11.5pt; line-height: 1.35; display: flex; gap: 12mm; }
+.cover .kind { left: 37mm; top: 135mm; color: #d3a20f; font-weight: 700; font-size: 23pt; }
+.cover .band { left: 0; top: 152mm; width: 210mm; height: 46mm; background: #d3a20f; color: #fff; padding: 5mm 37mm; }
+.cover .band b { font-size: 25pt; line-height: 1.12; display: block; } .cover .band span { font-size: 17pt; display: block; margin-top: 4mm; }
+.cover .foot { left: 37mm; right: 37mm; top: 272mm; color: #d3a20f; font-weight: 700; display: flex; justify-content: space-between; }
+
+.toc { page: toc; } .toc h1 { padding-top: 20mm; margin-bottom: 15mm; }
+.toc a { display: flex; color: #000; text-decoration: none; line-height: 1.45; }
+.t1 { font-weight: 700; margin-top: 10pt; } .t1 .n { width: 17pt; } .t2 { padding-left: 17pt; } .t2 .n { width: 27pt; }
+.dots { flex: 1; margin: 0 6pt; } .t2 .dots { border-bottom: 1.2pt dotted #333; margin-bottom: 5pt; }
+
+table { border-collapse: collapse; width: 100%; margin: 5pt 0 13pt; border-top: 1.4pt solid #000; border-bottom: 1.4pt solid #000; font-size: 10.4pt; line-height: 1.28; }
+th { text-align: left; border-bottom: .8pt solid #000; padding: 4pt 5pt; } td { vertical-align: top; padding: 2.5pt 5pt; }
+td code { font-size: 8.6pt; } tr { break-inside: avoid; }
+tr.g th { text-align: center; border-top: .8pt solid #000; } tr.g { break-after: avoid; }
+.cap { text-align: center; margin: 12pt 10mm 0; text-indent: 0 !important; break-after: avoid; }
+figure { margin: 12pt 0; text-align: center; break-inside: avoid; } figcaption { margin-top: 6pt; }
+svg { font: 11px "Liberation Sans", sans-serif; max-width: 100%; } svg .s { font-size: 9.5px; fill: #444; } svg .l { font-size: 10px; }
+.code { background: #f0f0ee; border: .6pt solid #bbb; font-size: 8.4pt; line-height: 1.42; padding: 5pt 7pt; margin: 5pt 0 11pt; white-space: pre-wrap; break-inside: avoid; }
+.code b.p { color: #00a550; }
+.asn { font-size: 7.25pt; line-height: 1.4; break-inside: auto; padding: 5pt; }
+.asn i { color: #6a6a6a; } .asn b { color: #8a6500; } .asn .sec { font-weight: 700; break-after: avoid; }
+.keep { break-inside: avoid; }

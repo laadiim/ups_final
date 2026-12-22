@@ -1,0 +1,325 @@
+-- Agon: síťový protokol, verze 1.
+-- Abstraktní syntaxe zpráv ve stylu ASN.1 (X.680). Význam a průběh popisuje protocol.md.
+--
+-- Zprávy se NEKÓDUJÍ pomocí BER/DER/PER, ale jako řádky textu. Pravidla zápisu:
+--
+--  P1  Zpráva je jeden řádek ASCII 0x20..0x7E ukončený LF, nejvýš 1024 B včetně LF.
+--      Příkaz a pole odděluje právě jedna mezera. Pole jdou v pořadí složek SEQUENCE.
+--  P2  Příkaz je název alternativy v ClientMessage / ServerMessage velkými písmeny,
+--      pomlčka se píše jako podtržítko:  end-turn  =>  END_TURN
+--  P3  ENUMERATED a název alternativy vnořeného CHOICE se píší slovem, pomlčka jako
+--      podtržítko:  round-won  =>  round_won.  Kódy FailReason, ErrorCode a ByeReason
+--      se píší velkými písmeny. Za názvem alternativy následují její pole.
+--  P4  NULL nemá žádné pole.
+--  P5  INTEGER desítkově, záporný se znakem '-'.  BOOLEAN: 0 = FALSE, 1 = TRUE.
+--  P6  Chybějící OPTIONAL se zapíše jako '-'. Pole se nikdy nevynechává.
+--  P7  SEQUENCE OF v jednom poli: položky odděluje ';', prázdný seznam je '-'.
+--  P8  Hex a RoomInfo jsou jediné pole, jejich složky odděluje ','.
+--  P9  Bloky Snapshot, Events a Options jsou víceřádkové:
+--        <NÁZEV>_BEGIN <version>
+--        každá další složka = samostatný řádek uvozený svým názvem velkými písmeny;
+--        složka typu SEQUENCE OF ...Line = jeden řádek na každou položku
+--        <NÁZEV>_END
+
+Agon-Protocol DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+
+-- ===== 1. Základní typy =====
+
+protocolVersion INTEGER ::= 1
+
+Counter      ::= INTEGER (0..2147483647)
+Small        ::= INTEGER (0..100)
+Amount       ::= INTEGER (0..1000)
+Health       ::= INTEGER (-1000..1000)     -- po smrtelném zásahu může být záporné
+TurnNumber   ::= INTEGER (0..10000)        -- v kole od 1, společně pro oba hráče
+
+StateVersion ::= Counter                   -- verze stavu hry "v"
+RoomId       ::= INTEGER (1..2147483647)
+OfferId      ::= Counter
+Seat         ::= INTEGER (0..1)            -- 0 = zakladatel místnosti, 1 = příchozí
+
+Nick         ::= VisibleString (SIZE (1..16))
+                 (FROM ("A".."Z" | "a".."z" | "0".."9" | "_" | "-"))
+DataHash     ::= VisibleString (SIZE (16)) (FROM ("0".."9" | "a".."f"))
+
+-- Axiální souřadnice. Na ploše platí max(|q|, |r|, |q+r|) <= radius.
+-- Zápis: "q,r", např. "-4,4"
+Hex          ::= SEQUENCE { q INTEGER (-13..13), r INTEGER (-13..13) }
+HexList      ::= SEQUENCE OF Hex
+
+-- Jeden znak na pole: q vzestupně, pro každé q pak r vzestupně.
+-- Délka je přesně 3*radius*(radius+1) + 1, pro radius 4 tedy 61.
+--   .  volné pole     s  suť         b  balvan
+--   c  propast        h  svatyně     o  Omfalos
+Terrain      ::= VisibleString (SIZE (7..469))
+                 (FROM ("." | "s" | "b" | "c" | "h" | "o"))
+
+HeroId ::= ENUMERATED {
+    achilles, heracles, perseus, odysseus,
+    atalanta, ajax, theseus, orpheus       -- zatím se nenabízejí
+}
+
+AbilityId ::= ENUMERATED {
+    myrmidon-charge,                       -- achilles
+    herculean-throw,                       -- heracles
+    gorgons-gaze,                          -- perseus
+    bow-of-ithaca,                         -- odysseus
+    hunters-snare,                         -- atalanta
+    shield-bash,                           -- ajax
+    ariadnes-thread,                       -- theseus
+    song-of-charming                       -- orpheus
+}
+
+UpgradeId ::= ENUMERATED {
+    -- běžná
+    vigor, might, fleet, focus, aegis, sure-footed, ironhide, anchor, momentum,
+    hunters-eye,
+    -- vyšší
+    titans-vigor, wrath, windrunner, second-wind, bulwark, echo,
+    -- podpisová (jen pro vlastního hrdinu)
+    rage-of-peleus-son, the-twelve-labours, the-averted-eye, the-great-bow,
+    the-calydonian-hunt, the-sevenfold-shield, labyrinth-lore, the-descent
+}
+UpgradeList    ::= SEQUENCE OF UpgradeId   -- vícekrát vzaté vylepšení se opakuje
+
+Presence       ::= ENUMERATED { online, offline }
+MatchPhase     ::= ENUMERATED { select, playing, upgrades, over }
+Parity         ::= ENUMERATED { heel, ichor }
+MarkerKind     ::= ENUMERATED { snare, thread }
+RoomState      ::= ENUMERATED { waiting, playing }
+OfferReason    ::= ENUMERATED { shrine, round-won, knocked-out }
+RoundEndReason ::= ENUMERATED { knockout, deadline, draw }
+MatchEndReason ::= ENUMERATED { rounds, forfeit }
+
+-- ===== 2. Klient -> server =====
+
+ClientMessage ::= CHOICE {
+    -- spojení
+    hello     Hello,                       -- vždy první zpráva; odpověď WELCOME
+    pong      NULL,                        -- odpověď na PING, sama odpověď nemá
+    quit      NULL,                        -- odpověď BYE QUIT
+    -- lobby a místnost
+    list      NULL,                        -- odpověď ROOMS
+    create    NULL,                        -- odpověď JOINED <id> 0
+    join      Join,                        -- odpověď JOINED <id> 1
+    leave     NULL,                        -- odpověď LEFT
+    local     NULL,                        -- lokální hra, server zatím odmítá
+    -- hra; odpověď vždy OK
+    pick      Pick,
+    step      TargetAction,                -- cíl z OPTIONS / STEPS
+    phase     TargetAction,                -- cíl z OPTIONS / PHASES
+    ability   TargetAction,                -- cíl z OPTIONS / ABILITY
+    end-turn  EndTurn,
+    take      Take
+}
+
+Hello        ::= SEQUENCE { protocol-version Counter, data-hash DataHash, nick Nick }
+Join         ::= SEQUENCE { room RoomId }
+Pick         ::= SEQUENCE { version StateVersion, hero HeroId }
+TargetAction ::= SEQUENCE { version StateVersion, target Hex }
+EndTurn      ::= SEQUENCE { version StateVersion }
+Take         ::= SEQUENCE { offer OfferId, upgrade UpgradeId }
+
+-- ===== 3. Server -> klient =====
+
+ServerMessage ::= CHOICE {
+    -- přímé odpovědi na požadavek
+    ok                 NULL,
+    fail               FailReason,         -- odmítnutí, bez prohřešku
+    error              ErrorCode,          -- neplatná zpráva, prohřešek
+    welcome            Welcome,
+    rooms              Rooms,
+    joined             Joined,
+    left               NULL,
+    -- spojení
+    ping               NULL,               -- klient odpoví PONG
+    bye                ByeReason,          -- server poté spojení zavře
+    -- oznámení
+    opponent-joined    OpponentJoined,
+    opponent-status    OpponentStatus,
+    player             PlayerLine,
+    pick-turn          PickTurn,
+    hero-picked        HeroPicked,
+    round-start        RoundStart,
+    offer              Offer,
+    opponent-choosing  OpponentChoosing,
+    upgrade-taken      UpgradeTaken,
+    round-result       RoundResult,
+    match-ended        MatchEnded,
+    -- bloky (P9)
+    snapshot           Snapshot,
+    events             Events,
+    options            Options
+}
+
+-- ----- 3.1 Odpovědi a chyby -----
+
+FailReason ::= CHOICE {
+    version-mismatch   Counter,            -- verze serveru; poté konec spojení
+    data-mismatch      DataHash,           -- otisk serveru; poté konec spojení
+    server-full        NULL,               -- poté konec spojení
+    room-limit         NULL,
+    no-such-room       NULL,
+    room-full          NULL,
+    local-only         NULL,
+    stale              NULL,               -- akce nad zastaralou verzí stavu
+    paused             NULL,               -- soupeř je offline
+    offer-closed       NULL
+}
+
+ErrorCode ::= ENUMERATED {
+    unknown-command, malformed, invalid-value, bad-state,
+    not-your-turn, hero-unavailable, offer-pending, round-over,
+    illegal-step, illegal-phase, ability-unavailable, illegal-target,
+    unknown-offer, not-offered
+}
+
+ByeReason ::= ENUMERATED { quit, protocol, timeout, replaced, shutdown }
+
+Welcome ::= CHOICE {
+    lobby   NULL,
+    game    SEQUENCE { room RoomId, seat Seat }    -- následuje obnovení stavu
+}
+
+-- Zápis položky: "3,1,waiting,laadim"
+RoomInfo ::= SEQUENCE {
+    room RoomId, players INTEGER (1..2), state RoomState, creator Nick
+}
+Rooms    ::= SEQUENCE { rooms SEQUENCE OF RoomInfo }   -- nejdřív čekající
+Joined   ::= SEQUENCE { room RoomId, seat Seat }
+
+-- ----- 3.2 Oznámení -----
+
+OpponentJoined   ::= SEQUENCE { nick Nick }
+OpponentStatus   ::= SEQUENCE {
+    seat    Seat,
+    status  CHOICE {
+        offline  INTEGER (0..3600),        -- zbývající sekundy, server posílá 0..60
+        online   NULL,
+        gone     NULL                      -- následuje MATCH_ENDED ... forfeit
+    }
+}
+PlayerLine       ::= SEQUENCE { seat Seat, nick Nick, presence Presence }
+PickTurn         ::= SEQUENCE {
+    version StateVersion, seat Seat, offered SEQUENCE SIZE (1..8) OF HeroId
+}
+HeroPicked       ::= SEQUENCE { seat Seat, hero HeroId }
+RoundStart       ::= SEQUENCE { round INTEGER (1..2147483647), first-player Seat }
+Offer            ::= SEQUENCE {
+    offer    OfferId,
+    picks    INTEGER (1..10),              -- kolik vylepšení si hráč ještě vezme
+    reason   OfferReason,
+    choices  UpgradeList                   -- nejméně picks položek
+}
+OpponentChoosing ::= SEQUENCE { seat Seat }
+UpgradeTaken     ::= SEQUENCE { seat Seat, upgrade UpgradeId }
+RoundResult      ::= SEQUENCE {
+    winner Seat OPTIONAL,                  -- chybí právě při reason = draw
+    reason RoundEndReason, wins-0 Small, wins-1 Small
+}
+MatchEnded       ::= SEQUENCE {
+    winner Seat, wins-0 Small, wins-1 Small, reason MatchEndReason
+}
+
+-- ----- 3.3 Blok SNAPSHOT: úplný stav hry -----
+
+Snapshot ::= SEQUENCE {
+    version  StateVersion,
+    match    MatchLine,
+    player   SEQUENCE SIZE (2) OF PlayerLine,      -- hráč 0, pak 1
+    board    BoardLine,
+    turn     TurnLine,
+    hero     SEQUENCE SIZE (2) OF HeroLine,        -- hráč 0, pak 1
+    shrine   SEQUENCE OF ShrineLine,
+    marker   SEQUENCE OF MarkerLine
+}
+
+MatchLine ::= SEQUENCE {
+    round        INTEGER (1..2147483647),
+    wins-0       Small,
+    wins-1       Small,
+    wins-needed  INTEGER (1..100),
+    phase        MatchPhase
+}
+BoardLine ::= SEQUENCE {
+    radius            INTEGER (1..12),
+    surviving-radius  INTEGER (0..12),     -- nejvýš radius
+    terrain           Terrain
+}
+TurnLine ::= SEQUENCE {
+    turn                  TurnNumber,
+    active                Seat,
+    slices-used           Small,
+    slice-cap             Small,
+    ability-used          BOOLEAN,
+    turns-until-collapse  TurnNumber OPTIONAL
+}
+HeroLine ::= SEQUENCE {
+    seat                Seat,
+    hero                HeroId,
+    position            Hex,
+    hp                  Health,
+    max-hp              Amount,
+    mp                  Small,             -- zbývající body pohybu
+    mp-per-turn         Small,
+    cooldown-remaining  Small,
+    cooldown            Small,
+    ability-range       Small,
+    parity              Parity OPTIONAL,   -- jen achilles
+    petrified           BOOLEAN,
+    upgrades            UpgradeList
+}
+ShrineLine ::= SEQUENCE { position Hex, claimed-by Seat OPTIONAL }
+MarkerLine ::= SEQUENCE { position Hex, kind MarkerKind, owner Seat }
+
+-- ----- 3.4 Blok EVENTS: změny stavu v pořadí, jak nastaly -----
+
+Events ::= SEQUENCE {
+    version  StateVersion,
+    ev       SEQUENCE SIZE (1..512) OF EventLine
+}
+
+EventLine ::= CHOICE {
+    turn-began      SEQUENCE { seat Seat, turn TurnNumber, mp Small },
+    turn-ended      SEQUENCE { seat Seat, turn TurnNumber },
+    parity          SEQUENCE { seat Seat, heel BOOLEAN },
+    stepped         SEQUENCE { seat Seat, from Hex, to Hex, cost Small },
+    phased          SEQUENCE { seat Seat, from Hex, through Hex, to Hex, cost Small },
+    sliced          SEQUENCE { attacker Seat, defender Seat, raw Amount },
+    ability         SEQUENCE { seat Seat, ability AbilityId, target Hex },
+    petrified       SEQUENCE { seat Seat },
+    pushed          SEQUENCE { seat Seat, from Hex, to Hex, hexes Small },
+    slammed         SEQUENCE { seat Seat, into Hex, damage Amount },
+                    -- into smí jako jediné ležet o 1 za okrajem plochy
+    fell            SEQUENCE { seat Seat, into Hex, landed-on Hex },
+    damaged         SEQUENCE { seat Seat, raw Health, extra Health, wound Amount,
+                               hp-after Health },
+    shrine-claimed  SEQUENCE { seat Seat, position Hex },
+    ring-collapsed  SEQUENCE { radius INTEGER (0..12), hexes HexList },
+    round-ended     SEQUENCE { winner Seat OPTIONAL, reason RoundEndReason }
+}
+
+-- ----- 3.5 Blok OPTIONS: platné tahy, jen pro hráče na tahu -----
+
+Options ::= SEQUENCE {
+    version  StateVersion,
+    steps    StepsLine,
+    slices   SlicesLine,                   -- podmnožina steps
+    preview  SEQUENCE OF PreviewLine,      -- právě jeden pro každé pole ze slices
+    phases   PhasesLine,
+    ability  AbilityLine
+}
+
+StepsLine   ::= SEQUENCE { targets HexList }
+SlicesLine  ::= SEQUENCE { targets HexList }
+PhasesLine  ::= SEQUENCE { targets HexList }
+PreviewLine ::= SEQUENCE {
+    target      Hex,
+    wound       Amount,                    -- výsledné zranění soupeře
+    slam        Amount,                    -- z toho náraz do překážky
+    fall        BOOLEAN,                   -- soupeř spadne do propasti
+    enemy-ends  Hex                        -- kde soupeř skončí
+}
+AbilityLine ::= SEQUENCE { usable BOOLEAN, targets HexList }
+
+END

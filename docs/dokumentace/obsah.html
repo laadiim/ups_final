@@ -1,0 +1,293 @@
+<div class="cover">{{cover}}
+<div class="org"><span>FAKULTA APLIKOVANÝCH VĚD<br>ZÁPADOČESKÉ UNIVERZITY<br>V PLZNI</span><span>KATEDRA INFORMATIKY<br>A VÝPOČETNÍ TECHNIKY</span></div>
+<div class="kind">Semestrální práce</div>
+<div class="band"><b>Agon: tahová hra pro dva hráče<br>realizovaná nad TCP</b><span>laadim</span></div>
+<div class="foot"><span>PLZEŇ</span><span>2026</span></div></div>
+<section class="toc"><header><div style="font:700 30pt 'Open Sans Condensed','Open Sans',sans-serif;color:#bb8d0a;padding-top:20mm;margin-bottom:12mm">Obsah</div></header>{{toc}}</section>
+
+<h1>Zadání</h1>
+<p>Cílem semestrální práce z předmětu KIV/UPS je síťová hra pro více hráčů s architekturou server–klient (1 : N) nad protokolem TCP. Zvolenou hrou je <em>Agon</em>, tahový souboj dvou řeckých hrdinů na šestiúhelníkové ploše.</p>
+<p>Server je napsán v C++ a běží na GNU/Linuxu. Klient je napsán v jiném jazyce (C#, engine Godot) a je určen pro GNU/Linux i MS Windows. Hlavní požadavky:</p>
+<ul>
+<li>textový nešifrovaný protokol vlastního návrhu, bez knihoven pro síťovou komunikaci a serializaci (BSD sokety na serveru, <code>System.Net.Sockets</code> v klientovi);</li>
+<li>lobby s místnostmi, více nezávislých her současně, po hře návrat do lobby;</li>
+<li>odolnost proti neplatným zprávám a náhodným datům na obou stranách;</li>
+<li>zotavení po krátkodobém i dlouhodobém výpadku spojení;</li>
+<li>nastavitelná adresa, port a limity počtu místností a hráčů;</li>
+<li>grafický klient, který nezamrzne při čekání na síť.</li>
+</ul>
+
+<h1>Popis hry</h1>
+<p>Dva hráči si vyberou každý jednoho hrdinu a střídají se v tazích na ploše o poloměru 4 (61 polí). Zápas vyhrává, kdo první vyhraje <strong>3 kola</strong>. Kolo končí, když jeden z hrdinů přijde o všechny životy, nejpozději však po 24. tahu. Tehdy vyhrává hrdina s více životy; při shodě je remíza a kolo se opakuje na nové mapě.</p>
+<h2>Pravidla ve zkratce</h2>
+<ul>
+<li><strong>Pohyb.</strong> Hrdina má základ 10 životů a 3 body pohybu na tah. Krok na volné pole stojí 1 bod, na suť 2 body. Balvany a Omfalos uprostřed plochy jsou neprůchozí. Hráč, který je v kole na tahu jako druhý, má v prvním tahu o bod pohybu víc.</li>
+<li><strong>Seknutí.</strong> Neexistuje samostatný útok. Zásah vznikne krokem z pole sousedícího se soupeřem na jiné pole, které s ním také sousedí. Seknout lze nejvýš dvakrát za tah.</li>
+<li><strong>Odhození.</strong> Zásah soupeře odtlačí o tolik polí, kolik měl síly. Náraz do překážky nebo okraje plochy přidá až 2 zranění, pád do propasti 3.</li>
+<li><strong>Schopnost.</strong> Každý hrdina má jednu aktivní schopnost s dobou obnovy a jednu pasivní vlastnost.</li>
+<li><strong>Svatyně.</strong> Kdo na svatyni začíná svůj tah, získá ji a vybere si vylepšení.</li>
+<li><strong>Řícení okrajů.</strong> Ve 18., 20. a 22. tahu se zřítí vnější prstenec plochy.</li>
+<li><strong>Vylepšení.</strong> Po rozhodnutém kole si vítěz vybere jedno ze tří vylepšení, poražený dvě ze čtyř a začíná další kolo.</li>
+</ul>
+<h2>Hrdinové</h2>
+<p class="cap">Tabulka 2.1: Hrdinové, které server nabízí k výběru.</p>
+<table class="keep"><tr><th>hrdina<th>pasivní vlastnost<th>schopnost
+<tr><td>Achilles<td>Střídá se po svých tazích: v&nbsp;jednom dostává dvojnásobné zranění, v&nbsp;dalším žádné.<td>Výpad po přímce až o&nbsp;4 pole, 2 zranění a odhození o&nbsp;2.
+<tr><td>Héraklés<td>Každé zranění je o&nbsp;1 menší, nejméně však 1.<td>Hod sousedním soupeřem až o&nbsp;3 pole zvoleným směrem, 1 zranění.
+<tr><td>Perseus<td>Suť ho stojí 1 bod a jednou za tah projde balvanem.<td>Soupeř do vzdálenosti 3 v&nbsp;přímém výhledu nemá příští tah žádné body pohybu.
+<tr><td>Odysseus<td>Nestojí-li na začátku tahu vedle soupeře, má bod pohybu navíc.<td>Střela po přímce až na 4 pole, 2 zranění a odhození o&nbsp;2.
+</table>
+<p>Protokol počítá s dalšími čtyřmi hrdiny (Atalanta, Aiás, Théseus, Orfeus), server je ale zatím nenabízí.</p>
+
+<h1>Protokol</h1>
+<p>Klient a server si vyměňují textové řádky přes jedno spojení TCP. Pravidla hry zná a vyhodnocuje jen server. Klient zobrazuje stav, posílá, co chce hráč udělat, a nabízí jen tahy, které mu server označil jako platné. Klienti spolu nikdy nekomunikují přímo.</p>
+<p>Tato kapitola popisuje průběh komunikace. Přesný formát každé zprávy je v kapitole 4.</p>
+<h2>Přenos a rámování</h2>
+<p>Formát zprávy:</p>
+<p style="text-align:center;margin:9pt 0;text-indent:0"><strong>PŘÍKAZ pole pole … \n</strong></p>
+<ul>
+<li>Jedna zpráva je jeden řádek ukončený <code>\n</code>; příjemce toleruje i <code>\r\n</code>. Prázdné řádky se ignorují.</li>
+<li>Řádek má nejvýš 1024 bajtů včetně ukončení a obsahuje jen tisknutelné ASCII (<code>0x20</code>–<code>0x7E</code>).</li>
+<li>Pole odděluje právě jedna mezera a žádné pole mezeru neobsahuje. Příkaz je velkými písmeny.</li>
+<li>Víceřádkové zprávy serveru jsou <em>bloky</em> <code>SNAPSHOT</code>, <code>EVENTS</code> a <code>OPTIONS</code>, ohraničené řádky <code>…_BEGIN</code> a <code>…_END</code>. Klient blok zpracuje až celý a jiná zpráva se do něj nevkládá.</li>
+</ul>
+<p>Na každý požadavek klienta přijde právě jedna přímá odpověď: úspěch, <code>FAIL</code>, nebo <code>ERROR</code>. Výjimkou je <code>PONG</code>, který je sám odpovědí. Ostatní zprávy posílá server z vlastní iniciativy a klient na ně neodpovídá.</p>
+<h2>Stavy klienta</h2>
+<p>Klient je vždy v jednom z těchto stavů:</p>
+<ul>
+<li>připojeno: spojení je navázané, server čeká na <code>HELLO</code>;</li>
+<li>lobby: přihlášený hráč, který může založit místnost nebo do ní vstoupit;</li>
+<li>místnost: zakladatel čeká na soupeře;</li>
+<li>hra: výběr hrdinů, kolo, nebo mezikolo s výběrem vylepšení.</li>
+</ul>
+<figure>{{fig:states}}<figcaption>Obrázek 3.1: Průchod klienta serverem. Zápis je „požadavek / odpověď“.</figcaption></figure>
+<p>Požadavek, který v daném stavu není povolen, skončí chybou <code>ERROR BAD_STATE</code>.</p>
+<h2>Přehled zpráv</h2>
+<p class="cap">Tabulka 3.1: Všechny zprávy protokolu. Velkými písmeny jsou pevné části, malými proměnné. <code>v</code> je verze stavu hry, <code>seat</code> číslo hráče (0 nebo 1).</p>
+<table><thead><tr><th style="width:47%">zpráva<th style="width:16%">povolené stavy<th>popis</thead>
+<tr class=g><th colspan=3>Zprávy klienta
+<tr><td><code>HELLO verze otisk nick</code><td>připojeno<td>Přihlášení, nebo návrat do rozehrané hry.
+<tr><td><code>LIST</code><td>lobby<td>Žádost o seznam místností.
+<tr><td><code>CREATE</code><td>lobby<td>Založení místnosti.
+<tr><td><code>JOIN room</code><td>lobby<td>Vstup do místnosti.
+<tr><td><code>LOCAL</code><td>lobby<td>Lokální hra; server zatím vždy odpoví <code>FAIL LOCAL_ONLY</code>.
+<tr><td><code>LEAVE</code><td>místnost, hra<td>Odchod do lobby, ve hře kontumační prohra.
+<tr><td><code>PICK v hero</code><td>hra (výběr)<td>Volba hrdiny.
+<tr><td><code>STEP v hex</code><td>hra (kolo)<td>Krok na sousední pole, případně se seknutím.
+<tr><td><code>PHASE v hex</code><td>hra (kolo)<td>Průchod balvanem (Perseus).
+<tr><td><code>ABILITY v hex</code><td>hra (kolo)<td>Použití schopnosti.
+<tr><td><code>END_TURN v</code><td>hra (kolo)<td>Konec tahu.
+<tr><td><code>TAKE offer upgrade</code><td>hra<td>Volba vylepšení z otevřené nabídky.
+<tr><td><code>PONG</code><td>po přihlášení<td>Odpověď na <code>PING</code>.
+<tr><td><code>QUIT</code><td>po přihlášení<td>Odchod ze serveru, ve hře kontumační prohra.
+<tr class=g><th colspan=3>Odpovědi serveru
+<tr><td><code>WELCOME lobby</code><td>připojeno<td>Hráč je přihlášen a je v lobby.
+<tr><td><code>WELCOME game room seat</code><td>připojeno<td>Hráč se vrátil do hry, následuje její stav.
+<tr><td><code>ROOMS seznam</code><td>lobby<td>Položky <code>id,hráčů,stav,nick</code> oddělené středníkem.
+<tr><td><code>JOINED room seat</code><td>lobby<td>Hráč je v místnosti; 0 je zakladatel, 1 příchozí.
+<tr><td><code>LEFT</code><td>místnost, hra<td>Hráč opustil místnost.
+<tr><td><code>OK</code><td>hra<td>Herní akce přijata.
+<tr><td><code>FAIL kód</code><td>vše<td>Oprávněné odmítnutí, bez postihu.
+<tr><td><code>ERROR kód</code><td>po přihlášení<td>Neplatná zpráva, počítá se jako prohřešek.
+<tr class=g><th colspan=3>Oznámení serveru
+<tr><td><code>OPPONENT_JOINED nick</code><td>místnost<td>Přišel soupeř, začíná hra.
+<tr><td><code>PLAYER seat nick stav</code><td>hra<td>Hráč v místnosti, <code>online</code> nebo <code>offline</code>.
+<tr><td><code>PICK_TURN v seat hrdinové</code><td>hra (výběr)<td>Kdo vybírá hrdinu a z čeho.
+<tr><td><code>HERO_PICKED seat hero</code><td>hra (výběr)<td>Hráč si vybral hrdinu.
+<tr><td><code>ROUND_START kolo seat</code><td>hra<td>Začíná kolo; <code>seat</code> je první na tahu.
+<tr><td>blok <code>SNAPSHOT</code><td>hra<td>Úplný stav hry, klient jím svůj stav nahradí.
+<tr><td>blok <code>EVENTS</code><td>hra (kolo)<td>Změny stavu v pořadí, jak nastaly.
+<tr><td>blok <code>OPTIONS</code><td>hra (kolo)<td>Platné tahy, jen hráči na tahu.
+<tr><td><code>OFFER id počet důvod seznam</code><td>hra<td>Nabídka vylepšení, jen jejímu majiteli.
+<tr><td><code>OPPONENT_CHOOSING seat</code><td>hra<td>Soupeř vybírá vylepšení.
+<tr><td><code>UPGRADE_TAKEN seat upgrade</code><td>hra<td>Hráč si vzal vylepšení.
+<tr><td><code>ROUND_RESULT vítěz důvod w0 w1</code><td>hra<td>Výsledek kola a počty vyhraných kol.
+<tr><td><code>MATCH_ENDED vítěz w0 w1 důvod</code><td>hra<td>Konec zápasu, oba hráči jsou v lobby.
+<tr class=g><th colspan=3>Režijní zprávy
+<tr><td><code>PING</code><td>po přihlášení<td>Server ověřuje, že klient žije.
+<tr><td><code>OPPONENT_STATUS seat offline s</code><td>hra<td>Soupeř vypadl, hra stojí; zbývá <code>s</code> sekund.
+<tr><td><code>OPPONENT_STATUS seat online</code><td>hra<td>Soupeř se vrátil, hra pokračuje.
+<tr><td><code>OPPONENT_STATUS seat gone</code><td>hra<td>Soupeř se nevrátil včas.
+<tr><td><code>BYE důvod</code><td>vše<td>Server ukončuje spojení.
+</table>
+<h2>Průběh zápasu</h2>
+<ol>
+<li>Po příchodu druhého hráče dostanou oba dva řádky <code>PLAYER</code> a <code>PICK_TURN</code>. Vybírá nejdřív zakladatel, pak soupeř ze zbylých hrdinů.</li>
+<li>Kolo začíná zprávami <code>ROUND_START</code>, <code>SNAPSHOT</code> a <code>EVENTS</code>. Hráč na tahu dostane <code>OPTIONS</code>.</li>
+<li>Hráč pošle akci s verzí <code>v</code>. Server odpoví <code>OK</code>, oběma pošle <code>EVENTS</code> a tomu, kdo jedná dál, nové <code>OPTIONS</code>.</li>
+<li>Po události <code>round_ended</code> přijde <code>ROUND_RESULT</code>. Po remíze začíná hned nové kolo, jinak oba dostanou <code>OFFER</code>. Po uzavření obou nabídek následuje další kolo.</li>
+<li>Po třetí výhře nebo kontumaci přijde <code>MATCH_ENDED</code>, místnost zaniká a oba jsou v lobby.</li>
+</ol>
+<p>Verzi <code>v</code> server zvýší při každé změně stavu hry. Akci s jinou než aktuální verzí odmítne s <code>FAIL STALE</code>, takže dvojklik nic nepokazí a není prohřeškem.</p>
+<h2>Neplatné zprávy</h2>
+<p>Každý <code>ERROR</code> je prohřešek. Po třetím na jednom spojení server pošle <code>BYE PROTOCOL</code> a spojení ukončí. Bez tolerance končí spojení hned, když první zpráva není platný <code>HELLO</code>, když je řádek příliš dlouhý nebo když obsahuje netisknutelný znak.</p>
+<p class="cap">Tabulka 3.2: Kódy odmítnutí, chyb a ukončení.</p>
+<table><thead><tr><th style="width:39%">kód<th>kdy</thead>
+<tr class=g><th colspan=2>FAIL
+<tr><td><code>VERSION_MISMATCH verze</code><td>Jiná verze protokolu, následuje odpojení.
+<tr><td><code>DATA_MISMATCH otisk</code><td>Jiný otisk sdílených dat, následuje odpojení.
+<tr><td><code>SERVER_FULL</code><td>Dosažen limit hráčů, následuje odpojení.
+<tr><td><code>ROOM_LIMIT</code><td>Dosažen limit místností.
+<tr><td><code>NO_SUCH_ROOM</code>, <code>ROOM_FULL</code><td>Místnost neexistuje, nebo je plná.
+<tr><td><code>LOCAL_ONLY</code><td><code>LOCAL</code> na veřejném serveru, příkaz lobby na lokálním.
+<tr><td><code>STALE</code><td>Akce nad zastaralou verzí stavu.
+<tr><td><code>PAUSED</code><td>Akce v době, kdy je některý hráč offline.
+<tr><td><code>OFFER_CLOSED</code><td><code>TAKE</code> na již uzavřenou nabídku.
+<tr class=g><th colspan=2>ERROR
+<tr><td><code>UNKNOWN_COMMAND</code><td>Neznámý příkaz.
+<tr><td><code>MALFORMED</code><td>Špatný počet polí nebo nečitelné pole.
+<tr><td><code>INVALID_VALUE</code><td>Hodnota mimo rozsah, pole mimo plochu, neznámý identifikátor.
+<tr><td><code>BAD_STATE</code><td>Příkaz není v tomto stavu povolen.
+<tr><td><code>NOT_YOUR_TURN</code><td>Hráč není na řadě.
+<tr><td><code>HERO_UNAVAILABLE</code><td>Hrdina není v nabídce.
+<tr><td><code>OFFER_PENDING</code><td>Akce při otevřené nabídce ze svatyně.
+<tr><td><code>ROUND_OVER</code><td>Akce po skončení kola.
+<tr><td><code>ILLEGAL_STEP</code>, <code>ILLEGAL_PHASE</code>, <code>ILLEGAL_TARGET</code><td>Cíl akce není mezi platnými.
+<tr><td><code>ABILITY_UNAVAILABLE</code><td>Schopnost se obnovuje nebo už byla použita.
+<tr><td><code>UNKNOWN_OFFER</code>, <code>NOT_OFFERED</code><td>Cizí nabídka, vylepšení mimo nabídku.
+<tr class=g><th colspan=2>BYE
+<tr><td><code>QUIT</code><td>Hráč odešel.
+<tr><td><code>PROTOCOL</code><td>Třetí prohřešek, porušené rámování, neplatný začátek.
+<tr><td><code>TIMEOUT</code><td>Chybí <code>HELLO</code> do 5 s, nebo 15 s bez odezvy.
+<tr><td><code>REPLACED</code><td>Přezdívka se připojila jiným spojením.
+<tr><td><code>SHUTDOWN</code><td>Server se vypíná.
+</table>
+<p>Klient ověřuje zprávy serveru stejně přísně. Při jakékoli neplatné zprávě ji zapíše do logu, spojení ukončí, zobrazí „Server poslal neplatná data“ a sám se znovu nepřipojuje.</p>
+<h2>Výpadky spojení</h2>
+<p>Když server 5 s nic neposlal, pošle <code>PING</code>. Strana, která 15 s nic nepřijala, považuje spojení za ztracené.</p>
+<ul>
+<li><strong>Mimo hru</strong> se hráč zruší a jeho čekající místnost zanikne.</li>
+<li><strong>Během hry</strong> server na hráče čeká 60 s. Hra stojí a soupeř dostane <code>OPPONENT_STATUS … offline 60</code>.</li>
+<li><strong>Krátkodobý výpadek:</strong> hráč pošle <code>HELLO</code> se stejnou přezdívkou, dostane <code>WELCOME game</code> a celý stav hry. Funguje to i po zabití klienta.</li>
+<li><strong>Dlouhodobý výpadek:</strong> po 60 s soupeř vyhrává kontumačně a vrací se do lobby.</li>
+</ul>
+<figure>{{fig:link}}<figcaption>Obrázek 3.2: Spojení na straně klienta a jeho automatická obnova.</figcaption></figure>
+<p>Po <code>WELCOME game</code> server ve fázi výběru pošle oba řádky <code>PLAYER</code>, dosavadní <code>HERO_PICKED</code> a <code>PICK_TURN</code>. V ostatních fázích pošle <code>SNAPSHOT</code>, otevřené <code>OFFER</code> a hráči na tahu <code>OPTIONS</code>. Je-li offline i soupeř, přijde také <code>OPPONENT_STATUS … offline</code> se zbývajícím časem.</p>
+<h2>Poznámky k protokolu</h2>
+<ul>
+<li>Hráče určuje jen přezdívka. Kdo se přihlásí existující přezdívkou, převezme její relaci a staré spojení dostane <code>BYE REPLACED</code>.</li>
+<li>Při <code>LEAVE</code> během hry dostane odcházející hráč <code>LEFT</code> a po něm i <code>MATCH_ENDED</code>. Při <code>QUIT</code> během hry dostane odcházející jen <code>BYE QUIT</code>, <code>MATCH_ENDED</code> přijde pouze soupeři.</li>
+<li>Snímek na začátku kola už zahrnuje i události bloku <code>EVENTS</code>, který za ním následuje. Události nesou absolutní hodnoty, takže jejich opakované použití nevadí.</li>
+<li>Otisk sdílených dat má být FNV-1a (64 bitů). Sdílená data zatím neexistují, obě strany proto používají šestnáct nul.</li>
+<li>Seznam <code>ROOMS</code> je jeden řádek, a platí pro něj tedy limit 1024 bajtů. To stačí zhruba na 30 místností s nejdelšími přezdívkami (výchozí limit serveru je 16). Čekající místnosti jsou v seznamu první a ty, které se nevejdou, server vynechá.</li>
+</ul>
+
+<h1>Popis protokolu ve stylu ASN.1</h1>
+<p>Formát zpráv je popsán abstraktní syntaxí podle notace ASN.1 (X.680). Notace slouží jen k popisu: zprávy se nekódují pomocí BER ani DER, ale jako text podle pravidel níže. Stejný modul je v souboru <code>shared/protocol.asn1</code>.</p>
+<h2>Pravidla zápisu</h2>
+<p class="cap">Tabulka 4.1: Převod abstraktní syntaxe na text.</p>
+<table><thead><tr><th style="width:25%">konstrukce<th>zápis ve zprávě<th style="width:31%">příklad</thead>
+<tr><td>zpráva (alternativa hlavního <code>CHOICE</code>)<td>Název velkými písmeny, pomlčka jako podtržítko, pak pole v pořadí složek <code>SEQUENCE</code>.<td><code>end-turn</code> → <code>END_TURN 42</code>
+<tr><td>vnořený <code>CHOICE</code><td>Název alternativy a za ním její pole.<td><code>offline 60</code>
+<tr><td><code>ENUMERATED</code><td>Slovo malými písmeny, pomlčka jako podtržítko. Kódy <code>FailReason</code>, <code>ErrorCode</code> a <code>ByeReason</code> velkými.<td><code>round_won</code>, <code>BAD_STATE</code>
+<tr><td><code>NULL</code><td>Žádné pole.<td><code>PING</code>
+<tr><td><code>INTEGER</code><td>Desítkově, případně se znakem <code>-</code>.<td><code>-3</code>
+<tr><td><code>BOOLEAN</code><td><code>0</code> nebo <code>1</code>.<td><code>1</code>
+<tr><td><code>OPTIONAL</code><td>Chybějící hodnota je <code>-</code>, pole se nikdy nevynechá.<td><code>-</code>
+<tr><td><code>SEQUENCE OF</code><td>Jedno pole, položky odděluje středník. Prázdný seznam je <code>-</code>.<td><code>1,0;0,1</code>
+<tr><td><code>Hex</code>, <code>RoomInfo</code><td>Jedno pole, složky odděluje čárka.<td><code>3,1,waiting,pepa</code>
+<tr><td><code>Snapshot</code>, <code>Events</code>, <code>Options</code><td>Blok: <code>…_BEGIN v</code>, pak řádek pro každou další složku uvozený jejím názvem, nakonec <code>…_END</code>. Složka <code>SEQUENCE OF …Line</code> dá jeden řádek na položku.<td><code>EVENTS_BEGIN 42</code>
+</table>
+<h2>Hrací plocha</h2>
+<p>Pole plochy má axiální souřadnice <code>q,r</code>. Na ploše leží, když největší z hodnot |q|, |r| a |q + r| nepřesahuje poloměr. Řetězec terénu má jeden znak na pole v pořadí <code>q</code> vzestupně a pro každé <code>q</code> pak <code>r</code> vzestupně.</p>
+<figure>{{fig:board}}<figcaption>Obrázek 4.1: Souřadnice na ploše o poloměru 2 (hra používá poloměr 4).</figcaption></figure>
+<h2>Modul Agon-Protocol</h2>
+<p class="cap">Výpis 4.1: Úplná abstraktní syntaxe protokolu.</p>
+{{asn1}}
+<h2>Příklad zápisu</h2>
+<p>Akce hráče a odpověď serveru, nejdřív jako hodnota ASN.1, pak jako přenášený text:</p>
+<div class="code">step : { version 41, target { q 1, r 1 } }
+
+events : { version 42, ev {
+    stepped : { seat 0, from { q 0, r 1 }, to { q 1, r 1 }, cost 1 },
+    sliced  : { attacker 0, defender 1, raw 1 },
+    pushed  : { seat 1, from { q 1, r 0 }, to { q 1, r -1 }, hexes 1 },
+    damaged : { seat 1, raw 1, extra 0, wound 1, hp-after 9 } } }</div>
+<div class="code">K: STEP 41 1,1
+S: OK
+S: EVENTS_BEGIN 42
+S: EV stepped 0 0,1 1,1 1
+S: EV sliced 0 1 1
+S: EV pushed 1 1,0 1,-1 1
+S: EV damaged 1 1 0 1 9
+S: EVENTS_END</div>
+
+<h1>Technická dokumentace implementace</h1>
+<h2>Server</h2>
+<p>Server je napsán v C++20 bez externích knihoven a běží v jednom vlákně. Vstupním bodem je <code>main.cpp</code>, který načte konfiguraci, nastaví obsluhu signálů a spustí smyčku serveru.</p>
+<figure>{{fig:server}}<figcaption>Obrázek 5.1: Hlavní části serveru a jejich volání.</figcaption></figure>
+<ul>
+<li><code>config</code> načítá parametry z příkazové řádky a souboru, <code>log</code> zapisuje zprávy s časem a závažností na standardní chybový výstup.</li>
+<li><code>net::Server</code> drží naslouchající soket a všechna spojení, dělí přijatá data na řádky a hlídá časové limity. <code>net::Connection</code> je jedno spojení se vstupním a výstupním bufferem.</li>
+<li><code>protocol</code> rozděluje řádek na příkaz a pole, ověřuje hodnoty a skládá odpovědi.</li>
+<li><code>session::Player</code> je hráč určený přezdívkou. Od spojení je oddělený, aby výpadek přežil.</li>
+<li><code>lobby::Lobby</code> vlastní hráče i místnosti, vyřizuje příkazy podle stavu hráče a hlídá limity.</li>
+<li><code>lobby::Room</code> je jeden zápas: verze stavu, pauza, kontumace a převod událostí hry na zprávy.</li>
+<li><code>rules</code> obsahuje pravidla hry (třída <code>Match</code>). Nezná sokety ani protokol, takže jde testovat samostatně. Používá ji i textový program <code>agon-cli</code>.</li>
+</ul>
+<h3>Paralelizace</h3>
+<p>Všechny sokety jsou neblokující a obsluhuje je jedna smyčka nad <code>poll()</code>. Místnosti jsou obyčejné objekty, kterým smyčka předává zprávy, a server proto nepotřebuje žádné zámky. Do soketu se nepíše přímo: zprávy jdou do výstupního bufferu a odešlou se, až to soket dovolí. Pomalý klient tak nezdrží ostatní; když se mu nahromadí přes 256 KiB, server ho odpojí.</p>
+<p>Smyčka se probudí nejpozději po 500 ms, zkontroluje časové limity a uklidí dohrané místnosti a hráče bez spojení i hry.</p>
+<h2>Klient</h2>
+<p>Klient je napsán v C# pro engine Godot 4.8. Dělí se na dvě vrstvy: <code>src/Net</code> nepoužívá žádné typy Godotu a testuje se samostatně, <code>src/Ui</code> obsahuje obrazovky.</p>
+<ul>
+<li><code>Connection</code> je jedno spojení TCP přes <code>System.Net.Sockets</code>. Každý pokus o připojení je nový objekt.</li>
+<li><code>LineFramer</code>, <code>Blocks</code> a <code>Fields</code> dělí data na řádky, skládají bloky a ověřují hodnoty polí.</li>
+<li><code>Session</code> je stavový automat klienta: přihlášení, párování odpovědí s požadavky, lobby a obnova spojení.</li>
+<li><code>GameModel</code> drží stav hry podle <code>SNAPSHOT</code> a <code>EVENTS</code> a platné tahy z <code>OPTIONS</code>. Pravidla nepočítá.</li>
+<li><code>App</code> přepíná obrazovky <code>ConnectScreen</code>, <code>LobbyScreen</code> a <code>GameScreen</code>. <code>StatusOverlay</code> ukazuje nedostupnost serveru nebo soupeře.</li>
+</ul>
+<h3>Paralelizace</h3>
+<p>Uživatelské rozhraní běží v hlavním vlákně. Každé spojení má vlákno čtení a vlákno zápisu a s hlavním vláknem si předávají data jen přes fronty. Hlavní vlákno vybírá události každý snímek metodou <code>Session.Poll()</code>, která na síť nikdy nečeká.</p>
+<figure>{{fig:client}}<figcaption>Obrázek 5.2: Vlákna klienta a fronty mezi nimi.</figcaption></figure>
+<h2>Testování</h2>
+<ul>
+<li><code>make test</code> v adresáři <code>server</code> spustí testy pravidel a lobby, v adresáři <code>client</code> testy síťové vrstvy proti falešnému serveru.</li>
+<li><code>server/tools/play_match.py</code> odehraje zápas dvou skriptovaných klientů, <code>server/tools/robustness.py</code> zkouší přes TCP náhodná data, neplatné zprávy a výpadky.</li>
+<li><code>make asan</code> přeloží server s kontrolou paměti (AddressSanitizer).</li>
+</ul>
+
+<h1>Uživatelská příručka</h1>
+<h2>Server</h2>
+<p>Server potřebuje GNU/Linux, překladač s podporou C++20, CMake 3.20 nebo novější a <code>make</code>.</p>
+<p class="cap">Výpis 6.1: Překlad a spuštění serveru.</p>
+<div class="code"><b class=p>user@machine</b>:/$ cd server
+<b class=p>user@machine</b>:/$ make release
+<b class=p>user@machine</b>:/$ ./build-release/agon-server --port 4242 --max-rooms 16</div>
+<p>Server se ukončí klávesami Ctrl+C. Parametry lze zadat i v souboru předaném volbou <code>--config</code>: na každém řádku je název bez pomlček a hodnota, <code>#</code> uvozuje komentář. Příkazová řádka má přednost.</p>
+<p class="cap">Tabulka 6.1: Parametry serveru.</p>
+<table><thead><tr><th style="width:30%">parametr<th style="width:17%">výchozí<th>popis</thead>
+<tr><td><code>--bind ip</code><td>0.0.0.0<td>Adresa IPv4, na které server naslouchá.
+<tr><td><code>--port n</code><td>4242<td>Port 0–65535; 0 přidělí systém.
+<tr><td><code>--max-rooms n</code><td>16<td>Nejvyšší počet místností, 1–10000.
+<tr><td><code>--max-players n</code><td>64<td>Nejvyšší počet hráčů v lobby i ve hře, 2–100000.
+<tr><td><code>--config soubor</code><td>–<td>Konfigurační soubor.
+<tr><td><code>--local</code><td>vypnuto<td>Naslouchá jen na 127.0.0.1. Lokální hra zatím není hotová.
+<tr><td><code>--help</code>, <code>-h</code><td>–<td>Vypíše nápovědu.
+</table>
+<h2>Klient</h2>
+<p>K překladu je potřeba .NET SDK 10 nebo novější, ke spuštění Godot 4.8 ve verzi .NET.</p>
+<p class="cap">Výpis 6.2: Překlad, spuštění a export klienta.</p>
+<div class="code"><b class=p>user@machine</b>:/$ cd client
+<b class=p>user@machine</b>:/$ make
+<b class=p>user@machine</b>:/$ make run GODOT=/cesta/k/godot
+<b class=p>user@machine</b>:/$ make export-windows GODOT=/cesta/k/godot</div>
+<p>Export vytvoří spustitelný soubor v <code>build/windows</code> (obdobně <code>make export-linux</code>) a potřebuje exportní šablony Godotu.</p>
+<h2>Ovládání</h2>
+<ol>
+<li>Na úvodní obrazovce zadejte adresu serveru, port a přezdívku (1–16 znaků z A–Z, a–z, 0–9, _ a -).</li>
+<li>V lobby založte místnost, nebo vstupte do čekající.</li>
+<li>Vyberte hrdinu. Na tahu klikejte na zvýrazněná pole; oranžová jsou kroky, které soupeře zasáhnou.</li>
+<li>Při výpadku není potřeba nic dělat, klient se připojuje sám. Po pádu klienta se do hry vrátíte stejnou přezdívkou.</li>
+</ol>
+
+<h1>Závěr</h1>
+<p>Výsledkem je server a klient, které přes vlastní textový protokol odehrají celé zápasy, více her současně i několik zápasů po sobě bez restartu. Obě strany odolávají neplatným datům a rozehraná hra přežije výpadek spojení do 60 sekund i zabití klienta.</p>
+<p>Pravidla hry počítá jen server. Nemusela se proto psát dvakrát ve dvou jazycích a podvádějící klient nic nezmůže. Jednovláknový server s <code>poll()</code> se obešel bez zámků.</p>
+<p>Známá omezení:</p>
+<ul>
+<li>Hra nemá časový limit tahu, takže připojený hráč může zdržovat bez omezení.</li>
+<li>Remízové kolo se opakuje a počet opakování není omezen.</li>
+<li>Hratelní jsou čtyři hrdinové z osmi a chybí lokální hra i otisk sdílených dat.</li>
+<li>Klient zatím nebyl vyzkoušen na MS Windows.</li>
+</ul>
